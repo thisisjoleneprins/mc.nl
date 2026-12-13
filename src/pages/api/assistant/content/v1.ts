@@ -31,7 +31,7 @@ function sectionText(sections: any[] = []): string {
     .join('\n\n');
 }
 
-export const GET: APIRoute = ({ request }) => {
+export const GET: APIRoute = async ({ request }) => {
   const token = getConfig('assistant_token');
   const header = request.headers.get('authorization') ?? '';
   if (!token || header !== `Bearer ${token}`) {
@@ -87,21 +87,27 @@ export const GET: APIRoute = ({ request }) => {
   for (const r of listRecords('treatment')) {
     if (!r.published) continue;
     const c: any = r.published;
-    const url = `${base}/treatments/${c.slug}`;
+    const url = `${base}${c.path ?? `/treatments/${c.slug}`}`;
     const options: any[] = [];
     for (const gid of c.groups ?? []) {
       const g = groupById.get(gid)?.published as any;
       if (!g) continue;
       for (const o of g.options) {
-        options.push({
+        const base = {
           group: g.title,
-          name: o.name,
           description: o.copy ?? g.sharedCopy ?? '',
-          priceType: o.priceType, // fixed | from | quote | consultation
-          amountEUR: o.amount ?? null,
-          duration: o.duration ?? null,
+          priceType: o.priceType, // fixed | from | quote | consultation | extra (surcharge)
           consultationRequired: Boolean(g.consultationGated || g.id.includes('consultation') || o.priceType === 'quote'),
-        });
+        };
+        if (o.byLength) {
+          for (const [key, label] of [['Short', 'Short hair'], ['Medium', 'Medium hair'], ['Long', 'Long hair']]) {
+            const amount = o[`amount${key}`];
+            if (amount == null) continue; // not available at this length
+            options.push({ ...base, name: `${o.name}, ${label.toLowerCase()}`, hairLength: label, amountEUR: amount, duration: o[`duration${key}`] || o.duration || null });
+          }
+        } else {
+          options.push({ ...base, name: o.name, amountEUR: o.amount ?? null, priceText: o.priceText ?? null, duration: o.duration ?? null });
+        }
       }
     }
     records.push({
@@ -121,7 +127,7 @@ export const GET: APIRoute = ({ request }) => {
     if (!r.published || !(r.published as any).active) continue;
     const c: any = r.published;
     records.push({
-      id: r.id, type: 'person', lang: 'en', url: `${base}/about/hairstylists`,
+      id: r.id, type: 'person', lang: 'en', url: `${base}/about/me`,
       title: c.displayName || 'The Maison Coiffure hairstylist',
       role: c.role,
       text: richTextToPlain(c.story ?? ''),
@@ -150,8 +156,8 @@ export const GET: APIRoute = ({ request }) => {
     records.push({ id: b.id, type: 'brand', title: c.name, state: 'active' });
   }
 
-  const withdrawn = withdrawnRecordIds().map((w) => ({ id: w.id, state: 'withdrawn', withdrawnAt: w.at }));
-  const ev = lastEvent();
+  const withdrawn = (await withdrawnRecordIds()).map((w) => ({ id: w.id, state: 'withdrawn', withdrawnAt: w.at }));
+  const ev = await lastEvent();
 
   return new Response(
     JSON.stringify(

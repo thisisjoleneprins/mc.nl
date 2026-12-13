@@ -181,7 +181,7 @@ questions remain: landscape hero, client publication permissions, verified befor
 
 ## Maison Coiffure Studio + AI-ready foundation (implemented)
 
-The site now runs as a served app (Astro SSR + SQLite in `data/mc.db`) with the private `/studio`
+The site now runs as a served app (Astro SSR; storage moved to Neon Postgres on 6 Dec 2026, see README) with the private `/studio`
 control centre. Delivered against the Studio brief:
 
 - Real sign-in (first-run owner setup, scrypt-hashed passwords, server-side sessions), Owner /
@@ -220,8 +220,8 @@ desktop/touch/reduced-motion, hover previews, drawer, no-JS, homepage order, boo
 - Reordering uses accessible Move up/down buttons (no drag-and-drop yet).
 - Live side-by-side preview is an embedded draft-preview frame refreshed on save, not keystroke-live.
 - The "Edit this page" shortcut opens the page's Studio editor (no click-to-section mapping yet).
-- SQLite is the vendor-neutral durable store pending a hosting decision; daily backups ≥30 days
-  are documented as an operator task, not yet an automated job (no infrastructure exists yet).
+- Storage: Neon Postgres since 6 Dec 2026 (was SQLite); backups via Neon point-in-time restore
+  plus the Studio JSON export.
 - Password self-reset by email is not built (no mail service exists); recovery paths are in the
   owner guide.
 
@@ -283,3 +283,50 @@ brief (A1-A7, at `/althome`) are implemented. The full illustrated before/after 
    an open discrepancy for the owner.
 7. `/althome` is live for side-by-side review (excluded from the sitemap); decide later whether
    it replaces `/`, stays, or is removed.
+
+## 10 December 2026 developer briefing — implemented 11 December 2026
+
+Source: Jolene's "Maison Coiffure website – developer briefing" (10 Dec 2026) and the design files
+in `maison-coiffure-designs/` (treatments, five treatment pages, contact, new hero photo).
+
+- **Prices and times** follow the PDF "Maison Coiffure treatments and prices": one line per
+  treatment with a column per hair length (Short hair / Medium hair / Long hair, always in full),
+  a time under every price. Haircut €35, Student €30, Teen €25 (ages 12 to 17; "Haircuts are for
+  ages 12 and up"), + €12.50 for extra thick and/or very long hair; curly cuts at the haircut price
+  (+ €12.50 extra wash and wet cut when needed); highlights from €95 (foil) / €75 (cap); hair-care
+  treatments are starting prices; Signature Blow-Dry 45 min. Single source: `src/data/services.ts`
+  → service-group records (Studio → Services & prices now edits per-length prices and times).
+- **New design** for `/treatments` and Haircuts, Curls, Colouring, Highlights / Lowlights, Head
+  Massage (`src/components/treat/*`), and for Contact (Cal.com booking panel). All other pages keep
+  their design; only texts changed.
+- **Removed:** Superloop (page, homepage card, menu, booking list) and Care Homes (page, footer,
+  homepage, enquiry fields). Redirects: /treatments/superloop → /treatments,
+  /for-businesses/care-homes → /workshops.
+- **Moved:** About the Hairstylist → About me (`/about/me`), Cut & Coach → `/cut-coach`,
+  Salon Party → `/workshops/salon-party` (menu: under Workshops). Old URLs redirect (301).
+- **Cal.com** inline embed (`src/components/CalEmbed.astro`, link from Studio → Business details,
+  `calLink`) on `/book` (directly under the title) and `/contact`. The WhatsApp/email request form
+  is kept on `/book` as a collapsed fallback until Jolene's Cal.com booking types exist (on
+  11 Dec the Cal.com page still showed "No links set up"); remove the `<details id="request-form">`
+  block once Cal.com is complete.
+- **Cancellation policy** (Studio → Booking rules) at the bottom of /treatments, /book, every
+  treatment page and Cut & Coach.
+- **Hero photo:** new derivatives `hero-original-wide` (landscape crop, whole head in frame) and
+  `hero-original-tall` (full portrait) from `hero-portrait-original.jpg` (EXIF/GPS stripped).
+- **Live database:** `src/lib/content-updates.ts` applies all of this once to a database seeded
+  before 11 Dec (production on Neon), on the first request after deploy, in one transaction
+  (config key `update:2026-12-11-briefing`). Previous versions stay in Studio → History. Tested
+  on a copy of the pre-update content: 49 → 46 records, rendered pages identical to a fresh seed.
+- **Tests:** `studio-verify.mjs` 47/47 and `verify.mjs` updated to the new content (77/79 in the
+  sandbox; the two failures are only the photos, which were not copied into the sandbox).
+
+Still for Jolene: add the booking types in Cal.com (haircut, student, teen, Signature Blow-Dry,
+colour consultation, colour, highlights, hair care, head massage, Cut & Coach, coaching session,
+intake) with the times from /treatments, and set the same 12-hour cancellation rule there.
+
+### Jolene's answers, 13 December 2026
+- WellaPlex times: the briefing is right (1 h / 1 h / 1 h 15). Shinefinity: not named (she sometimes uses another brand).
+- Signature Blow-Dry: €25 / €30 / €35 is the price **added to a haircut**; on its own it is €15 more (€40 / €45 / €50). Both rows are on the site and in /book.
+- Payment: after the treatment; nothing needed on the website.
+- Booking: **WhatsApp for now** while she sets up Cal.com. Studio → Business details → "How visitors book" switches /book and Contact between the request form (`whatsapp`, current) and the Cal.com calendar (`cal`).
+- Price list: Superloop, Care Homes, the "cannot make hair lighter" lines and the old Cut & Coach prices removed; updated HTML/PDF delivered separately.

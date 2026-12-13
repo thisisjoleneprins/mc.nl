@@ -3,3 +3,11 @@ dist
 /data
 .astro
 .vercel
+.neon-api-key
+.neon
+.env
+.env*.local
+.env.verify
+.env.preview
+neon-setup.log
+.site-*.log

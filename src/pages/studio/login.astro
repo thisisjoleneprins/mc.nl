@@ -2,16 +2,16 @@
 import Studio from '../../layouts/Studio.astro';
 import { findUserByEmail, verifyPassword, startSession, userCount } from '../../lib/auth';
 
-if (userCount() === 0) return Astro.redirect('/studio/setup');
+if ((await userCount()) === 0) return Astro.redirect('/studio/setup');
 
 let error = '';
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const email = String(form.get('email') ?? '');
   const password = String(form.get('password') ?? '');
-  const user = findUserByEmail(email);
+  const user = await findUserByEmail(email);
   if (user && verifyPassword(password, user.pass_hash)) {
-    startSession(Astro.cookies, user.id);
+    await startSession(Astro.cookies, user.id);
     return Astro.redirect('/studio');
   }
   error = 'That email and password combination is not right.';

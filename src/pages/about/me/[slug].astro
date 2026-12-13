@@ -19,7 +19,7 @@ if (!s) Astro.response.status = 404;
       lede={s.intro}
       crumbs={[
         { label: 'Home', href: '/' },
-        { label: 'About the Hairstylist', href: '/about/hairstylists' },
+        { label: 'About me', href: '/about/me' },
         { label: s.displayName || 'Profile' },
       ]}
     />
@@ -47,7 +47,7 @@ if (!s) Astro.response.status = 404;
   <Base title="Not found" description="This profile does not exist.">
     <div class="wrap section-lg" style="text-align:center; padding-block: 120px;">
       <h1 style="font-size: var(--size-title);">This profile does not exist</h1>
-      <p><a class="btn btn-primary" href="/about/hairstylists">Back to About the Hairstylist</a></p>
+      <p><a class="btn btn-primary" href="/about/me">Back to About me</a></p>
     </div>
   </Base>
 )}

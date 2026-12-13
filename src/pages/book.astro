@@ -1,18 +1,19 @@
 ---
 /*
- * Booking composes an appointment REQUEST and hands it to WhatsApp or email
- * (24 Nov 2026 feedback B04); no availability, slots or automatic
- * confirmation are simulated. Per feedback B01/B02 the colour treatments are
- * listed in the selector directly below the free first-time consultation;
- * first-time colour guidance is shown before a request is prepared, and
- * returning clients can request their colour service directly. Per B03 the
- * hair-length definitions live inside the length control itself.
+ * Booking (10 Dec 2026 briefing): the Cal.com inline embed sits directly
+ * under the title, replacing the 4-step explanation and the request form as
+ * the way to book. One short WhatsApp line follows. While Jolene is still
+ * adding the booking types in Cal.com, the WhatsApp/email request form stays
+ * available as a collapsed fallback, with the shortened one-line-per-treatment
+ * list; it can be removed in one step once Cal.com is complete.
  * The service list comes from the shared catalogue records.
  */
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
-import { priceLabel } from '../data/services';
-import { modeOf, sitePub, serviceGroups, bookingRules } from '../lib/pub';
+import CalEmbed from '../components/CalEmbed.astro';
+import CancelNote from '../components/treat/CancelNote.astro';
+import { priceSummary } from '../data/services';
+import { modeOf, sitePub, serviceGroups, bookingRules, waLinkFor } from '../lib/pub';
 import { getContent } from '../lib/content';
 
 const mode = modeOf(Astro);
@@ -30,13 +31,23 @@ const requestable = categories
       .filter((g: any) => g.category === cat)
       .map((g: any) => ({
         ...g,
-        options: g.options.filter((o: any) => o.priceType !== 'quote'),
+        options: g.options.filter((o: any) => o.priceType !== 'quote' && !o.notBookable),
       }))
       .filter((g: any) => g.options.length > 0),
   }))
   .filter((cat) => cat.groups.length > 0);
 
+/* One line per treatment, as on the price list. Rows that only make sense
+   under their group heading (Half head, Partial, Single session) get the
+   group name in front. */
+const nameOf = (g: any, o: any) =>
+  g.headLabel && !['Service', 'Treatment'].includes(g.headLabel)
+    ? `${g.title}, ${o.name.charAt(0).toLowerCase()}${o.name.slice(1)}`
+    : o.name;
+const useCal = site.bookingMode === 'cal';
+const line = (g: any, o: any) => [nameOf(g, o), priceSummary(o), o.bookSuffix].filter(Boolean).join(' · ');
 const emailTo = site.email ?? site.emailGeneral;
+const waQuestion = waLinkFor(site, 'Hello Maison Coiffure, I have a question about booking.');
 ---
 
 {page && (
@@ -44,111 +55,108 @@ const emailTo = site.email ?? site.emailGeneral;
     <PageHead
       eyebrow={page.eyebrow}
       title={page.heading}
-      lede={page.lede}
+      lede={useCal ? page.lede : (page.whatsappLede ?? 'Send your request via WhatsApp or email and we agree the time together. Your request becomes an appointment once we confirm it.')}
       crumbs={[{ label: 'Home', href: '/' }, { label: 'Book an appointment' }]}
     />
 
-    <div class="wrap section">
-      <ol style="list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 20px;" class="booking-steps">
-        {(page.steps ?? []).map((s: any, i: number) => (
-          <li>
-            <span class="eyebrow" style="margin-bottom: 6px;">Step {i + 1}</span>
-            <h3 style="font-size: 1.25rem; margin-bottom: 4px;">{s.t}</h3>
-            <p style="font-size: 0.9375rem; color: var(--muted);">{s.d}</p>
-          </li>
-        ))}
-      </ol>
-      <style>
-        @media (max-width: 899px) { .booking-steps { grid-template-columns: repeat(2, minmax(0,1fr)) !important; } }
-        @media (max-width: 479px) { .booking-steps { grid-template-columns: 1fr !important; } }
-      </style>
+    <div class="wrap section tp" style="padding-top: 24px;">
+      {useCal && <CalEmbed calLink={site.calLink ?? 'maisoncoiffure'} id="book-cal" />}
+      <p style={`margin: ${useCal ? '18px 0 0' : '0 0 32px'}; font-size: 1.0625rem;`}>
+        {page.afterEmbed ?? 'First colour or highlight visit, or a question?'}
+        {' '}<a href={waQuestion} rel="noopener"><strong>Send a WhatsApp.</strong></a>
+      </p>
 
-      <hr style="margin-block: 40px;" />
-
-      <div class="split" style="align-items: start;">
-        <form
-          data-wa-form
-          data-wa-base={site.whatsappBase}
-          data-email-to={emailTo}
-          data-email-subject="Appointment request · Maison Coiffure"
-          data-wa-intro="Hello Maison Coiffure, I would like to request an appointment."
-        >
-          <h2>Your request</h2>
-          <div class="form-grid">
-            <div class="field full">
-              <label for="bk-service">Treatment</label>
-              <select id="bk-service" name="service" data-label="Treatment" required>
-                <option value="">Please choose a treatment</option>
-                {requestable.map((cat) => (
-                  <optgroup label={cat.label}>
-                    {cat.groups.flatMap((g: any) =>
-                      g.options.map((o: any) => (
-                        <option value={`${g.title}: ${o.name} (${priceLabel(o)})`}>
-                          {g.title === o.name ? o.name : `${g.title}, ${o.name}`} · {priceLabel(o)}
-                        </option>
-                      ))
-                    )}
-                  </optgroup>
-                ))}
-              </select>
-              <p class="hint" style="margin-top: 8px;">
-                First colour or highlights appointment with us? Request the <strong>free Colour and
-                Highlight Consultation (€0)</strong> first; your treatment is then booked at the agreed
-                time and price. Returning colour clients choose their agreed treatment directly.
-              </p>
+      {/* With Cal.com on, the request form is a collapsed fallback; with
+          WhatsApp booking (the setting in Studio → Business details) it is
+          the booking form itself. */}
+      <details class="read-more" id="request-form" style={useCal ? 'margin-top: 40px;' : ''} open={!useCal}>
+        <summary style={useCal ? '' : 'display: none;'}>Prefer to send a request by WhatsApp or email?</summary>
+        <div class="split" style="align-items: start; margin-top: 24px;">
+          <form
+            data-wa-form
+            data-wa-base={site.whatsappBase}
+            data-email-to={emailTo}
+            data-email-subject="Appointment request · Maison Coiffure"
+            data-wa-intro="Hello Maison Coiffure, I would like to request an appointment."
+          >
+            <h2>Your request</h2>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="bk-service">Treatment</label>
+                <select id="bk-service" name="service" data-label="Treatment" required>
+                  <option value="">Please choose a treatment</option>
+                  {requestable.map((cat) => (
+                    <optgroup label={cat.label}>
+                      {cat.groups.flatMap((g: any) =>
+                        g.options.map((o: any) => (
+                          <option value={`${g.title}: ${line(g, o)}`}>{line(g, o)}</option>
+                        ))
+                      )}
+                    </optgroup>
+                  ))}
+                </select>
+                <p class="hint" style="margin-top: 8px;">
+                  First colour or highlights appointment with us? Request the <strong>free colour and
+                  highlight consultation</strong> first; your treatment is then booked at the agreed
+                  time and price. Returning colour clients choose their agreed treatment directly.
+                </p>
+              </div>
+              <div class="field">
+                <label for="bk-length">Hair length <span class="hint">(where relevant)</span></label>
+                <select id="bk-length" name="length" data-label="Hair length">
+                  <option value="">Not sure / not relevant</option>
+                  {(rules?.hairLengths ?? []).map((l: any) => <option value={l.label ?? l.name}>{l.label ?? l.name}</option>)}
+                </select>
+              </div>
+              <div class="field">
+                <label for="bk-name">Your name</label>
+                <input id="bk-name" name="name" data-label="Name" type="text" required autocomplete="name" />
+              </div>
+              <div class="field full">
+                <label for="bk-days">Preferred days or times <span class="hint">({site.bookingDays ?? 'Monday to Saturday'})</span></label>
+                <input id="bk-days" name="days" data-label="Preferred days/times" type="text" placeholder="e.g. Friday afternoon, or Saturday 9 January" />
+              </div>
+              <div class="field full">
+                <label for="bk-notes">Notes for Maison Coiffure <span class="hint">(optional)</span></label>
+                <textarea id="bk-notes" name="notes" data-label="Notes"></textarea>
+              </div>
             </div>
-            <div class="field">
-              <label for="bk-length">Hair length <span class="hint">(where relevant)</span></label>
-              <select id="bk-length" name="length" data-label="Hair length">
-                <option value="">Not sure / not relevant</option>
-                {(rules?.hairLengths ?? []).map((l: any) => <option value={l.name}>{l.label ?? l.name}</option>)}
-              </select>
+            <div style="margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px;">
+              <button class="btn btn-primary" type="submit" data-channel="whatsapp">Send request via WhatsApp</button>
+              <button class="btn btn-quiet" type="submit" data-channel="email">Send request via email</button>
             </div>
-            <div class="field">
-              <label for="bk-name">Your name</label>
-              <input id="bk-name" name="name" data-label="Name" type="text" required autocomplete="name" />
-            </div>
-            <div class="field full">
-              <label for="bk-days">Preferred days or times <span class="hint">({site.bookingDays ?? 'Wednesday, Friday or Saturday'})</span></label>
-              <input id="bk-days" name="days" data-label="Preferred days/times" type="text" placeholder="e.g. Friday afternoon, or Saturday 12 December" />
-            </div>
-            <div class="field full">
-              <label for="bk-notes">Notes for Maison Coiffure <span class="hint">(optional)</span></label>
-              <textarea id="bk-notes" name="notes" data-label="Notes"></textarea>
-            </div>
-          </div>
-          <div style="margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px;">
-            <button class="btn btn-primary" type="submit" data-channel="whatsapp">Send request via WhatsApp</button>
-            <button class="btn btn-quiet" type="submit" data-channel="email">Send request via email</button>
-          </div>
-          <p class="note-box plain" style="font-size: 0.875rem;">
-            WhatsApp opens WhatsApp with your request ready to send; email opens your mail app with the
-            same request addressed to {emailTo}. If your mail app does not open, you can email the same
-            details to <a href={`mailto:${emailTo}`}>{emailTo}</a> yourself. Either way, your appointment
-            is agreed after Maison Coiffure replies; sending the request does not reserve a slot.
-          </p>
-          <noscript>
-            <p class="note-box">
-              To request an appointment, message Maison Coiffure on
-              <a href={site.whatsappBase} rel="noopener">WhatsApp</a> or email
-              <a href={`mailto:${emailTo}`}>{emailTo}</a> with your preferred treatment,
-              hair length and days.
+            <p class="note-box plain" style="font-size: 0.875rem;">
+              WhatsApp opens WhatsApp with your request ready to send; email opens your mail app with the
+              same request addressed to {emailTo}. Your appointment is agreed after Maison Coiffure
+              replies; sending the request does not reserve a slot.
             </p>
-          </noscript>
-        </form>
+          </form>
 
-        <aside>
-          <div class="note-box">
-            <h4>First colour visit? The consultation is free</h4>
-            <p>{rules?.consultationNote}</p>
-          </div>
-          <div class="note-box">
-            <h4>Good to know</h4>
-            <p style="font-size: 0.9375rem;">{rules?.globalPriceCondition}</p>
-            <p style="font-size: 0.9375rem; margin-top: 10px;">{rules?.allergyNote}</p>
-          </div>
-        </aside>
-      </div>
+          <aside>
+            <div class="note-box">
+              <h4>First colour visit? The consultation is free</h4>
+              <p>{rules?.consultationNote}</p>
+            </div>
+            <div class="note-box">
+              <h4>Good to know</h4>
+              <p style="font-size: 0.9375rem;">{rules?.globalPriceCondition}</p>
+              <p style="font-size: 0.9375rem; margin-top: 10px;">{rules?.allergyNote}</p>
+            </div>
+          </aside>
+        </div>
+      </details>
+
+      <CancelNote text={rules?.cancellationPolicy} />
     </div>
+
+    <script is:inline>
+      /* A treatment chosen elsewhere (/book?service=…) opens the request form. */
+      (function () {
+        if (new URLSearchParams(location.search).get('service')) {
+          var d = document.getElementById('request-form');
+          if (d) d.open = true;
+        }
+      })();
+    </script>
   </Base>
 )}

@@ -7,7 +7,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "start": "node ./dist/server/entry.mjs"
+    "start": "node ./dist/server/entry.mjs",
+    "db:migrate": "node scripts/db/migrate.mjs",
+    "db:smoke": "node scripts/db/smoke.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
@@ -15,11 +17,16 @@
     "@astrojs/vercel": "^9.0.4",
     "@fontsource/mulish": "^5.2.5",
     "@fontsource/playfair-display": "^5.2.5",
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20",
+    "@vercel/functions": "^3.12.1",
     "astro": "^5.13.0",
+    "pg": "^8.23.1",
     "sharp": "^0.35.4",
     "typescript": "^5.9.3"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "playwright": "^1.63.0"
   }
 }

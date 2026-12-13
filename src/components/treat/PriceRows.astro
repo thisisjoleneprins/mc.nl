@@ -1,0 +1,126 @@
+---
+/**
+ * Price rows (10 Dec 2026 design): one line per treatment, either one price
+ * ("All hair lengths") or a column per hair length, with the time under each
+ * price. Rows come from the shared service-group records, so /treatments,
+ * the treatment pages and /book always show the same prices. Column headers
+ * always spell the length in full; on mobile the same labels appear above
+ * each price.
+ */
+import { LENGTHS, priceLabel, durationFor } from '../../data/services';
+
+interface Props {
+  groups: any[];
+  rowOrder?: string[]; // option names in the order to show them
+  copyOverrides?: Record<string, string>; // option name → description on this page
+}
+const { groups, rowOrder, copyOverrides = {} } = Astro.props;
+
+let rows = groups.flatMap((g: any) => (g?.options ?? []).map((o: any) => ({ o, g })));
+if (rowOrder?.length) {
+  const pos = (name: string) => {
+    const i = rowOrder.indexOf(name);
+    return i === -1 ? rowOrder.length : i;
+  };
+  rows = rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => pos(a.r.o.name) - pos(b.r.o.name) || a.i - b.i)
+    .map((x) => x.r);
+}
+
+type Item =
+  | { kind: 'gcopy'; text: string }
+  | { kind: 'head-len'; label: string }
+  | { kind: 'head-one' }
+  | { kind: 'row'; o: any; g: any };
+const items: Item[] = [];
+let prev: 'len' | 'one' | null = null;
+let prevHead = '';
+const introduced = new Set<string>();
+for (const { o, g } of rows) {
+  let intro = false;
+  if (g.copyInRows && g.sharedCopy && !introduced.has(g.id)) {
+    introduced.add(g.id);
+    items.push({ kind: 'gcopy', text: g.sharedCopy });
+    intro = true;
+  }
+  if (o.byLength) {
+    const head = g.headLabel || 'Service';
+    if (intro || prev !== 'len' || head !== prevHead) items.push({ kind: 'head-len', label: head });
+    prev = 'len';
+    prevHead = head;
+  } else {
+    if (g.singleHead && prev !== 'one') items.push({ kind: 'head-one' });
+    prev = 'one';
+  }
+  items.push({ kind: 'row', o, g });
+}
+
+const copyOf = (o: any, g: any) => {
+  const base = copyOverrides[o.name] ?? o.copy ?? '';
+  const time = o.byLength && o.duration && !g.durationInHead ? o.duration : '';
+  return [base, time].filter(Boolean).join(' · ');
+};
+---
+
+<div class="tp-rows">
+  {items.map((it) => {
+    if (it.kind === 'gcopy') {
+      return <p class="tp-gcopy">{it.text}</p>;
+    }
+    if (it.kind === 'head-len') {
+      return (
+        <div class="tp-row head" aria-hidden="true">
+          <div>{it.label}</div>
+          {LENGTHS.map((l) => <div>{l.label}</div>)}
+        </div>
+      );
+    }
+    if (it.kind === 'head-one') {
+      return (
+        <div class="tp-row one head" aria-hidden="true">
+          <div>Service</div>
+          <div>All hair lengths</div>
+        </div>
+      );
+    }
+    const { o, g } = it;
+    const desc = copyOf(o, g);
+    if (!o.byLength) {
+      const dur = durationFor(o);
+      return (
+        <div class="tp-row one">
+          <div class="tp-nm">
+            <div class="tp-n">{o.name}</div>
+            {desc && <div class="tp-d">{desc}</div>}
+          </div>
+          <div class="tp-p">
+            {priceLabel(o)}
+            {dur && <small>{dur}</small>}
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div class="tp-row">
+        <div class="tp-nm">
+          <div class="tp-n">{o.name}</div>
+          {desc && <div class="tp-d">{desc}</div>}
+        </div>
+        {LENGTHS.map((l) => {
+          const amount = o[`amount${l.key}`];
+          const na = amount == null || Number.isNaN(amount);
+          const dur = durationFor(o, l.key);
+          return (
+            <div class={`tp-p${na ? ' na' : ''}`}>
+              <span class="tp-lbl" aria-hidden="true">{l.label}</span>
+              <span class="sr-only">{l.label}: </span>
+              {na ? 'Not available' : priceLabel(o, l.key)}
+              {!na && dur && <small>{dur}</small>}
+            </div>
+          );
+        })}
+      </div>
+    );
+  })}
+</div>

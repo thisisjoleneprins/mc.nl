@@ -56,8 +56,8 @@ import Studio from '../../layouts/Studio.astro';
       <li>Photos marked "client permission still to confirm" trigger a warning on every publish until you change their status.</li>
       <li>Brands appear on the website only when marked <i>confirmed</i> and <i>visible</i>; unconfirmed brands and internal notes never reach visitors or the assistant.</li>
       <li>Renaming a page's address automatically redirects the old address.</li>
-      <li><b>Backups:</b> download the content backup under Settings, and copy the website's <code class="token">data/</code> folder regularly (daily once hosted, kept at least 30 days). Restoring is: put the folder back, restart the site.</li>
-      <li><b>Password recovery:</b> another owner can create you a fresh account under Settings. If no owner can sign in at all, whoever manages the hosting can move the file <code class="token">data/mc.db</code> aside so Studio offers the first-run setup again, then restore content from a backup.</li>
+      <li><b>Backups:</b> everything is stored in the website's Neon database, which keeps a restore window: whoever manages the hosting can restore it to an earlier moment from the Neon console. Download the content backup under Settings now and then as your own extra copy.</li>
+      <li><b>Password recovery:</b> another owner can create you a fresh account under Settings. If no owner can sign in at all, whoever manages the hosting can remove the Studio accounts in the Neon database (content is not touched), after which Studio offers the first-run setup again, protected by the setup code.</li>
     </ul>
   </div>
 </Studio>

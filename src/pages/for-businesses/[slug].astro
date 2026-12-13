@@ -9,7 +9,8 @@ import { getContent } from '../../lib/content';
 
 const mode = modeOf(Astro);
 const { slug } = Astro.params;
-const id = slug === 'corporate-salon' ? 'page:corporate-salon' : slug === 'care-homes' ? 'page:care-homes' : null;
+// Care Homes was removed (10 Dec 2026) and redirects to /workshops; Corporate Salon is a retired draft.
+const id = slug === 'corporate-salon' ? 'page:corporate-salon' : null;
 const page = id ? getContent<any>(id, mode) : null;
 if (!page) Astro.response.status = 404;
 const site = sitePub(mode);
@@ -33,7 +34,7 @@ const site = sitePub(mode);
         </div>
       </div>
       <hr style="margin-block: 48px;" />
-      <EnquiryForm site={site} requestType={page.enquiryType} heading={page.enquiryHeading} />
+      <EnquiryForm site={site} heading={page.enquiryHeading} />
     </div>
   </Base>
 ) : (

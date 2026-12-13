@@ -66,7 +66,16 @@ const jsonLd = {
       <div class="hero-landing-content">
         <div class="hero-mark"><Monogram /></div>
         <div class="hero-text">
-          {page.hero.line && <p class="hero-line">{page.hero.line}</p>}
+          {page.hero.line && (
+            /* 10 Dec 2026: the second line starts with "In" — each sentence
+               of the line sits on its own line ("Hair, and if you want,
+               coaching." / "In the same chair."). */
+            <p class="hero-line">
+              {String(page.hero.line).split(/(?<=[.!?])\s+/).map((part: string, i: number) => (
+                <Fragment>{i > 0 && <br />}{part}</Fragment>
+              ))}
+            </p>
+          )}
           <div class="hero-landing-actions">
             <a class="btn btn-on-image hero-book" href={page.hero.bookingHref}>{page.hero.bookingLabel}</a>
             {page.hero.secondaryLabel && (

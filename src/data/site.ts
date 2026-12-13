@@ -20,7 +20,7 @@ export const site = {
   name: 'Maison Coiffure',
   tagline: 'Personal attention, honest advice and enough time to do things properly.',
   addressLine: 'Steigereiland Noord, Amsterdam-IJburg', // Contact-page wording, as supplied 24 Nov 2026
-  footerVisitLine: 'Steiger-eiland Noord or at your place, by appointment only.', // footer wording, exactly as supplied
+  footerVisitLine: 'Steigereiland Noord or at your place, by appointment only.', // footer wording; spelling aligned with the rest of the site (10 Dec 2026 briefing)
   locality: 'Amsterdam',
   areaNote: 'IJburg, Amsterdam',
   phoneDisplay: '+31 (0)6 41347401', // used for WhatsApp deep links only; never shown as page text
@@ -31,10 +31,14 @@ export const site = {
   instagram: 'https://www.instagram.com/maisoncoiffure.nl/',
   instagramHandle: '@maisoncoiffure.nl',
   availability: 'By appointment only',
-  bookingDays: 'Wednesday, Friday or Saturday', // real scheduling constraint, used in the booking date hint
+  bookingDays: 'Monday to Saturday', // 10 Dec 2026: exact availability comes from Cal.com
   walkIns: 'Walk-ins cannot be accommodated; every visit is by appointment.',
   onLocationArea: 'Amsterdam, Amstelveen and Diemen',
   url: 'https://maisoncoiffure.nl',
+  calLink: 'maisoncoiffure', // Cal.com booking page: https://cal.com/maisoncoiffure
+  /* 13 Dec 2026 (Jolene): book via WhatsApp for now; switch to 'cal' in
+     Studio → Business details once the Cal.com booking types are set up. */
+  bookingMode: 'whatsapp' as 'whatsapp' | 'cal',
   brands: ['Kérastase', 'Balmain', "L'Oréal", 'Milkshake', 'Lush', 'Moroccanoil', 'O-Way'],
 };
 
@@ -54,9 +58,9 @@ export interface NavItem {
 }
 
 /**
- * Menu per the 24 Nov 2026 feedback: Blog removed, For Businesses replaced by
- * Workshops, Cut & Coach directly above Workshops, Grey Hair (the retired
- * Gracefully Grey plan) removed, Cut & Coach also listed under Treatments.
+ * Menu per the 10 Dec 2026 briefing: About me replaces About the Hairstylist,
+ * Superloop is gone, Cut & Coach has its own top-level page (no longer under
+ * Treatments), and Salon Party sits under Workshops.
  */
 export const nav: NavItem[] = [
   { label: 'Home', href: '/' },
@@ -64,7 +68,7 @@ export const nav: NavItem[] = [
     label: 'About',
     children: [
       { label: 'MC Philosophy', href: '/about/philosophy', note: 'What Maison Coiffure believes' },
-      { label: 'About the Hairstylist', href: '/about/hairstylists', note: 'The person behind MC' },
+      { label: 'About me', href: '/about/me', note: 'The person behind MC' },
     ],
   },
   {
@@ -75,40 +79,48 @@ export const nav: NavItem[] = [
       { label: 'Curls', href: '/treatments/curls' },
       { label: 'Colouring', href: '/treatments/colouring' },
       { label: 'Highlights / Lowlights', href: '/treatments/highlights-lowlights' },
-      { label: 'Superloop', href: '/treatments/superloop' },
       { label: 'Head Massage', href: '/treatments/head-massage' },
-      { label: 'Cut & Coach', href: '/treatments/cut-coach' },
-      { label: 'Salon Party', href: '/treatments/salon-party' },
     ],
   },
-  { label: 'Cut & Coach', href: '/treatments/cut-coach' },
-  { label: 'Workshops', href: '/workshops' },
+  { label: 'Cut & Coach', href: '/cut-coach' },
+  {
+    label: 'Workshops',
+    href: '/workshops',
+    children: [
+      { label: 'Workshops', href: '/workshops' },
+      { label: 'Salon Party', href: '/workshops/salon-party' },
+    ],
+  },
   { label: 'Gallery', href: '/gallery' },
   { label: 'Contact', href: '/contact' },
 ];
 
 export const globalPriceCondition =
-  'Prices and appointment times are based on the selected hair length and an average amount of hair. ' +
-  'A surcharge of €12.50 may apply to exceptionally thick, very long or tangled hair, or when substantially ' +
-  'more product and time are required. This will always be discussed before the treatment begins.';
+  'Prices and times are set by hair length and an average amount of hair. ' +
+  'When your hair needs noticeably more time or product, a surcharge of €12.50 applies: think of exceptionally thick, ' +
+  'very long or tangled hair, or curls that benefit from an extra wash and wet cut. We always tell you before the treatment begins.';
+
+/** Confirmed by the owner, 10 Dec 2026; the same rule is set in Cal.com. */
+export const cancellationPolicy =
+  'Free cancellation up to 12 hours before your appointment. Within 12 hours, the full price is charged.';
 
 /**
- * Hair-length definitions. Per the 24 Nov feedback the plain-words
- * explanations live inside the length control itself (the `label` shown as
- * the option text), not in a separate side box. `name` remains the submitted
- * value so existing requests keep their wording.
+ * Hair-length definitions. `label` is the wording in the booking control,
+ * `def` the plain-words explanation, `short` the compact panel text.
  */
 export const hairLengths = [
-  { name: 'Short hair', label: 'Short — above the jawline', def: 'Hair that falls above the jawline.' },
+  { name: 'Short hair', label: 'Short hair', def: 'Falls above the jawline.', short: 'Falls above the jawline.' },
   {
-    name: 'Medium-length hair',
-    label: 'Medium — jawline to just above the shoulders',
-    def: 'Hair from the jawline to just above the shoulders, including a bob that remains above the shoulders.',
+    name: 'Medium hair',
+    label: 'Medium hair',
+    def: 'From the jawline to just above the shoulders, including a bob that stays above the shoulders.',
+    short: 'From the jawline to just above the shoulders, including a bob.',
   },
-  { name: 'Long hair', label: 'Long — touches or falls below the shoulders', def: 'Hair that touches or falls below the shoulders.' },
+  { name: 'Long hair', label: 'Long hair', def: 'Touches or falls below the shoulders.', short: 'Touches or falls below the shoulders.' },
   {
     name: 'Very long hair',
-    label: 'Very long — mid-back or below (surcharge may apply)',
-    def: 'Hair that reaches the mid-back or below; an additional charge may apply.',
+    label: 'Very long hair (+ €12.50)',
+    def: 'Reaches the mid-back or below. The long-hair price applies, plus the €12.50 surcharge below.',
+    short: 'Mid-back or below: long-hair price plus €12.50.',
   },
 ];

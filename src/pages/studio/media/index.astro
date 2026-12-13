@@ -1,10 +1,8 @@
 ---
 import Studio from '../../../layouts/Studio.astro';
 import { listMedia, mediaUrl } from '../../../lib/content';
-import { db, now, MEDIA_DIR } from '../../../lib/db';
+import { tx, now } from '../../../lib/db';
 import sharp from 'sharp';
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 let notice = '';
@@ -28,17 +26,27 @@ if (Astro.request.method === 'POST') {
           'photo') + '-' + randomBytes(3).toString('hex');
       const widths = [480, 800, 1200, 1800].filter((w) => w <= meta.width!);
       if (!widths.length) widths.push(meta.width!);
+      const files: { name: string; type: string; bytes: Buffer }[] = [];
       for (const w of widths) {
         const out = await sharp(buf).rotate().resize({ width: w }).webp({ quality: 80 }).toBuffer();
-        await writeFile(join(MEDIA_DIR, `${id}-${w}.webp`), out);
+        files.push({ name: `${id}-${w}.webp`, type: 'image/webp', bytes: out });
       }
       // Preserve the untouched original next to the derivatives for later editing.
       const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
-      await writeFile(join(MEDIA_DIR, `original-${id}.${ext}`), buf);
-      db.prepare(
-        `INSERT INTO media(id, kind, base, ext, widths, w, h, alt, caption, credit, status, focal_x, focal_y, focal_xm, focal_ym, origin, created_at)
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
-      ).run(id, 'upload', id, 'webp', JSON.stringify(widths), meta.width, meta.height, alt, '', '', 'ready', 50, 50, 50, 50, `upload:${file.name}`, now());
+      files.push({ name: `original-${id}.${ext}`, type: file.type || 'application/octet-stream', bytes: buf });
+      await tx(async (c) => {
+        await c.query(
+          `INSERT INTO media(id, kind, base, ext, widths, w, h, alt, caption, credit, status, focal_x, focal_y, focal_xm, focal_ym, origin, created_at)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+          [id, 'upload', id, 'webp', JSON.stringify(widths), meta.width, meta.height, alt, '', '', 'ready', 50, 50, 50, 50, `upload:${file.name}`, now()]
+        );
+        for (const f of files) {
+          await c.query(
+            'INSERT INTO media_files(name, media_id, content_type, bytes, created_at) VALUES($1,$2,$3,$4,$5)',
+            [f.name, id, f.type, f.bytes, now()]
+          );
+        }
+      });
       return Astro.redirect(`/studio/media/${id}?uploaded=1`);
     } catch (e) {
       bad = 'That file could not be processed as an image. HEIC from an iPhone works best exported as JPG first.';
@@ -62,12 +70,12 @@ const media = listMedia();
 
   <div class="panel">
     <h2>Upload a photo</h2>
-    <form method="post" enctype="multipart/form-data">
+    <form method="post" enctype="multipart/form-data" data-upload-form>
       <div class="field-row">
         <div class="field">
           <label for="up-file">Image file</label>
           <input id="up-file" name="file" type="file" accept="image/*" required />
-          <p class="help">JPG, PNG or WebP. Recommended: the largest version you have; the site makes its own sizes.</p>
+          <p class="help">JPG, PNG or WebP. Recommended: the largest version you have; the site makes its own sizes. Very large photos are scaled down in your browser before uploading (the hosting accepts up to about 4 MB per upload).</p>
         </div>
         <div class="field">
           <label for="up-alt">What does the photo show?</label>
@@ -76,8 +84,51 @@ const media = listMedia();
         </div>
       </div>
       <button class="btn primary" type="submit">Upload</button>
+      <p class="help" data-upload-status aria-live="polite"></p>
     </form>
   </div>
+
+  <script>
+    // Hosted uploads are limited to ~4.5 MB per request, so a larger photo is
+    // re-encoded in the browser (max 3200px on the long side, high-quality
+    // JPEG) before it is sent. Smaller files are uploaded untouched.
+    const LIMIT = 4 * 1024 * 1024;
+    const form = document.querySelector<HTMLFormElement>('[data-upload-form]');
+    const input = form?.querySelector<HTMLInputElement>('input[type=file]');
+    const status = form?.querySelector<HTMLElement>('[data-upload-status]');
+    let ready = false;
+    form?.addEventListener('submit', async (ev) => {
+      const file = input?.files?.[0];
+      if (ready || !file || file.size <= LIMIT) return;
+      ev.preventDefault();
+      if (status) status.textContent = 'Preparing a web-friendly copy of this large photo…';
+      try {
+        const bmp = await createImageBitmap(file);
+        let scale = Math.min(1, 3200 / Math.max(bmp.width, bmp.height));
+        let quality = 0.9;
+        let blob: Blob | null = null;
+        for (let i = 0; i < 6; i++) {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(bmp.width * scale);
+          canvas.height = Math.round(bmp.height * scale);
+          canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+          blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality));
+          if (blob && blob.size <= LIMIT) break;
+          if (quality > 0.75) quality -= 0.08; else scale *= 0.85;
+        }
+        if (!blob || blob.size > LIMIT) throw new Error('still too large');
+        const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], name, { type: 'image/jpeg' }));
+        input!.files = dt.files;
+        ready = true;
+        if (status) status.textContent = 'Uploading…';
+        form!.requestSubmit();
+      } catch {
+        if (status) status.textContent = 'This photo is too large to upload here. Export it as a JPG under 4 MB and try again.';
+      }
+    });
+  </script>
 
   <div class="panel">
     <h2>Library ({media.length})</h2>

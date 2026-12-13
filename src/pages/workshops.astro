@@ -53,7 +53,17 @@ const workshops = page?.workshops ?? [];
             <Fragment>
               <h3 style="margin-top: 26px;">{m.month}</h3>
               <ul style="margin: 8px 0 0; padding-left: 18px;">
-                {m.rows.map((r: string) => <li style="margin-bottom: 6px;">{r}</li>)}
+                {m.rows.map((r: string) => {
+                  /* "… (Fully booked)" stays on the page, marked as such. */
+                  const full = /\(Fully booked\)\s*$/.test(r);
+                  const text = r.replace(/\s*\(Fully booked\)\s*$/, '');
+                  return (
+                    <li style="margin-bottom: 6px;">
+                      {full ? <span style="color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px;">{text}</span> : text}
+                      {full && <strong style="margin-left: 8px; color: var(--primary); white-space: nowrap;">Fully booked</strong>}
+                    </li>
+                  );
+                })}
               </ul>
             </Fragment>
           ))}
@@ -79,12 +89,12 @@ const workshops = page?.workshops ?? [];
               <select id="ws-which" name="workshop" data-label="Workshop" required>
                 <option value="">Please choose a workshop</option>
                 {workshops.map((w: any) => <option value={w.title}>{w.title} — {w.facts}</option>)}
-                <option value="A workshop at my place (4-6 guests)">A workshop at my place (4-6 guests)</option>
+                <option value="A workshop at my place (4 to 6 guests), price on request">A workshop at my place (4 to 6 guests) — price on request</option>
               </select>
             </div>
             <div class="field full">
               <label for="ws-date">Preferred date <span class="hint">(see the dates on this page)</span></label>
-              <input id="ws-date" name="date" data-label="Preferred date" type="text" required placeholder="e.g. Friday 11 December, morning" />
+              <input id="ws-date" name="date" data-label="Preferred date" type="text" required placeholder="e.g. Wednesday 13 January, morning" />
             </div>
             <div class="field">
               <label for="ws-name">Your name</label>
@@ -103,7 +113,7 @@ const workshops = page?.workshops ?? [];
               </select>
             </div>
             <div class="field">
-              <label for="ws-group">Group size <span class="hint">(only for a workshop at your place)</span></label>
+              <label for="ws-group">Group size <span class="hint">(4 to 6 guests, only for a workshop at your place)</span></label>
               <input id="ws-group" name="group" data-label="Group size" type="number" min="4" max="6" />
             </div>
             <div class="field full">

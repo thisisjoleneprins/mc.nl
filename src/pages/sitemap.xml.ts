@@ -26,7 +26,7 @@ export const GET: APIRoute = () => {
   }
   for (const r of listRecords('treatment')) {
     if (!r.published) continue;
-    add(`/treatments/${(r.published as any).slug}`, r.updated_at);
+    add((r.published as any).path ?? `/treatments/${(r.published as any).slug}`, r.updated_at);
   }
   for (const r of listRecords('blogpost')) {
     if (!r.published) continue;
@@ -34,7 +34,7 @@ export const GET: APIRoute = () => {
   }
   const stylists = listRecords('stylist').filter((r) => r.published && (r.published as any).active);
   if (stylists.length > 1) {
-    for (const r of stylists) add(`/about/hairstylists/${(r.published as any).slug}`, r.updated_at);
+    for (const r of stylists) add(`/about/me/${(r.published as any).slug}`, r.updated_at);
   }
 
   const xml =

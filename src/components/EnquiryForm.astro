@@ -1,17 +1,18 @@
 ---
 /**
- * On-location quote enquiry, using the required fields from the September
- * booking specification. Submitting composes a WhatsApp message to the
+ * Salon Party quote enquiry, using the required fields from the September
+ * booking specification. 10 Dec 2026 briefing: Care Homes and organisation
+ * requests are gone, so the request type, the institution fields and the
+ * separate contact person are removed; one "Anything we should take into
+ * account?" field replaces them. Submitting composes a WhatsApp message to the
  * salon's real number; nothing here claims a confirmed booking, and no
  * availability is invented.
  */
 interface Props {
   site: any;
-  requestType?: string;
   heading?: string;
 }
-const { site, requestType, heading = 'Request a quote' } = Astro.props;
-const types = ['Salon Party', 'Organisation', 'Care Home'];
+const { site, heading = 'Request a quote' } = Astro.props;
 const treatments = [
   'Haircuts',
   'Styling / Signature Blow-Dry',
@@ -34,7 +35,7 @@ const facilities = [
   data-wa-base={site.whatsappBase}
   data-email-to={site.email}
   data-email-subject="Quote enquiry · Maison Coiffure"
-  data-wa-intro={`Hello Maison Coiffure, I would like to request a quote.`}
+  data-wa-intro={`Hello Maison Coiffure, I would like to request a quote for a salon party.`}
 >
   <h2 id="enquire">{heading}</h2>
   <p class="note-box plain" style="margin-top:0">
@@ -45,18 +46,8 @@ const facilities = [
 
   <div class="form-grid">
     <div class="field">
-      <label for="ef-type">Type of request</label>
-      <select id="ef-type" name="type" data-label="Type of request" required>
-        {types.map((t) => <option value={t} selected={t === requestType}>{t}</option>)}
-      </select>
-    </div>
-    <div class="field">
-      <label for="ef-org">Organisation or host name</label>
-      <input id="ef-org" name="org" data-label="Organisation or host" type="text" required autocomplete="organization" />
-    </div>
-    <div class="field">
-      <label for="ef-contact">Contact person</label>
-      <input id="ef-contact" name="contact" data-label="Contact person" type="text" required autocomplete="name" />
+      <label for="ef-name">Your name</label>
+      <input id="ef-name" name="name" data-label="Name" type="text" required autocomplete="name" />
     </div>
     <div class="field">
       <label for="ef-email">Email address</label>
@@ -118,7 +109,7 @@ const facilities = [
       <input id="ef-parking" name="parking" data-label="Parking/loading" type="text" />
     </div>
 
-    <div class="field full" data-cond="Salon Party">
+    <div class="field full">
       <label for="ef-payment">Would you like individual guests to pay for their own treatments, or one total invoice?</label>
       <select id="ef-payment" name="payment" data-label="Payment preference">
         <option value="">Please choose</option>
@@ -128,14 +119,9 @@ const facilities = [
       </select>
     </div>
 
-    <div class="field full" data-cond="Care Home">
-      <label for="ef-support">Mobility, sensory, cognitive or other support needs we should take into account</label>
-      <textarea id="ef-support" name="support" data-label="Support needs"></textarea>
-    </div>
-
-    <div class="field full" data-cond="Organisation Care Home">
-      <label for="ef-admin">Is a purchase order, supplier registration or recurring schedule required?</label>
-      <input id="ef-admin" name="admin" data-label="Purchase order / registration / recurring" type="text" />
+    <div class="field full">
+      <label for="ef-consider">Anything we should take into account?</label>
+      <textarea id="ef-consider" name="consider" data-label="Anything to take into account"></textarea>
     </div>
 
     <div class="field full">
@@ -156,25 +142,3 @@ const facilities = [
     </p>
   </noscript>
 </form>
-
-<script is:inline>
-  /* Show conditional fields for the selected request type. */
-  (function () {
-    var forms = document.querySelectorAll('.enquiry-form');
-    forms.forEach(function (form) {
-      var typeSel = form.querySelector('select[name="type"]');
-      if (!typeSel) return;
-      function update() {
-        form.querySelectorAll('[data-cond]').forEach(function (el) {
-          var show = el.getAttribute('data-cond').indexOf(typeSel.value) !== -1;
-          el.hidden = !show;
-          el.querySelectorAll('input, select, textarea').forEach(function (f) {
-            f.disabled = !show;
-          });
-        });
-      }
-      typeSel.addEventListener('change', update);
-      update();
-    });
-  })();
-</script>

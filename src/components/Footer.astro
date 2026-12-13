@@ -5,7 +5,8 @@
  * private street address and weekday list are gone, the telephone row and
  * the full number are gone (WhatsApp is a labelled link), and Explore
  * reflects the new menu (Cut & Coach and Workshops; Blog and Corporate
- * Salon retired).
+ * Salon retired). 10 Dec 2026: Care Homes removed; "Steigereiland Noord"
+ * spelled as on the rest of the site; new Cut & Coach / Salon Party URLs.
  */
 import Monogram from './Monogram.astro';
 import { waLinkFor } from '../lib/pub';
@@ -32,7 +33,7 @@ const year = new Date().getFullYear();
       <div>
         <h4>Visit</h4>
         <address>
-          {site.footerVisitLine ?? 'Steiger-eiland Noord or at your place, by appointment only.'}<br />
+          {site.footerVisitLine ?? 'Steigereiland Noord or at your place, by appointment only.'}<br />
           {site.walkIns}
         </address>
       </div>
@@ -50,10 +51,9 @@ const year = new Date().getFullYear();
         <h4>Explore</h4>
         <ul>
           <li><a href="/treatments">Treatments</a></li>
-          <li><a href="/treatments/cut-coach">Cut &amp; Coach</a></li>
+          <li><a href="/cut-coach">Cut &amp; Coach</a></li>
           <li><a href="/workshops">Workshops</a></li>
-          <li><a href="/treatments/salon-party">Salon Party</a></li>
-          <li><a href="/for-businesses/care-homes">Care Homes</a></li>
+          <li><a href="/workshops/salon-party">Salon Party</a></li>
           <li><a href="/gallery">Gallery</a></li>
           <li><a href="/contact">Contact</a></li>
         </ul>

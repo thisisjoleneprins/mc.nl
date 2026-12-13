@@ -1,0 +1,102 @@
+---
+/**
+ * The established treatment-page layout (text, photo with sidebar, price
+ * table, optional quote enquiry), kept for Cut & Coach (/cut-coach) and
+ * Salon Party (/workshops/salon-party): per the 10 Dec 2026 briefing these
+ * pages keep their current design and only their texts change.
+ */
+import Base from '../layouts/Base.astro';
+import PageHead from './PageHead.astro';
+import MediaImg from './MediaImg.astro';
+import PriceBlock from './PriceBlock.astro';
+import EnquiryForm from './EnquiryForm.astro';
+import CancelNote from './treat/CancelNote.astro';
+import { renderRichText } from '../lib/richtext';
+import { sitePub, serviceGroupsById, bookingRules, waLinkFor } from '../lib/pub';
+import type { Mode } from '../lib/content';
+
+interface Props {
+  t: any;
+  mode: Mode;
+  crumbs: { label: string; href?: string }[];
+}
+const { t, mode, crumbs } = Astro.props;
+const site = sitePub(mode);
+const rules = bookingRules(mode);
+const groups = serviceGroupsById(t.groups ?? [], mode);
+const wa = waLinkFor(site, t.waMessage ?? `Hello Maison Coiffure, I would like to book: ${t.title}.`);
+const ctaHref = t.enquiry ? '#enquire' : t.ctaHref ?? wa;
+---
+
+<Base title={t.metaTitle ?? t.title} description={t.seoDescription} editId={`treatment:${t.slug}`}>
+  <PageHead eyebrow={t.eyebrow ?? 'Treatments'} title={t.title} lede={t.lede} crumbs={crumbs}>
+    {t.languageLine && <p class="lang-line">{t.languageLine}</p>}
+  </PageHead>
+
+  <div class="wrap section">
+    <div class="split" style="align-items: start;">
+      <article class="prose">
+        <div set:html={renderRichText(t.body)} />
+        {t.readMore && (
+          <details class="read-more">
+            <summary>{t.readMoreLabel ?? 'Read more'}</summary>
+            <div set:html={renderRichText(t.readMore)} />
+          </details>
+        )}
+        {t.venues && (
+          <Fragment>
+            <h2>{t.venues.heading}</h2>
+            <div set:html={renderRichText(t.venues.home)} />
+            <div set:html={renderRichText(t.venues.salon)} />
+            <p>{t.venues.note}</p>
+          </Fragment>
+        )}
+      </article>
+      <div>
+        {t.media && (
+          <div class="photo-frame" style="aspect-ratio: 4 / 5;">
+            <MediaImg mediaId={t.media} sizes="(max-width: 767px) 100vw, 45vw" />
+          </div>
+        )}
+        {(t.mediaExtra ?? []).length > 0 && (
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+            {t.mediaExtra.map((id: string) => (
+              <div class="photo-frame" style="aspect-ratio: 4 / 5;">
+                <MediaImg mediaId={id} sizes="(max-width: 767px) 50vw, 22vw" />
+              </div>
+            ))}
+          </div>
+        )}
+        <div class="note-box" style="margin-top: 20px;">
+          <h4>Ready when you are</h4>
+          <p>{site.availability}. {t.sidebarText ?? (site.bookingMode === 'cal' ? 'Book online or send a WhatsApp.' : 'Booking works simply via WhatsApp; we confirm the details together.')}</p>
+          <p style="margin-top: 12px;">
+            <a class="btn btn-primary" href={ctaHref} rel="noopener">{t.ctaLabel}</a>
+          </p>
+          {!t.enquiry && (
+            <p style="margin-top: 10px; font-size: 0.875rem;"><a href={wa} rel="noopener">Or send a WhatsApp</a></p>
+          )}
+        </div>
+      </div>
+    </div>
+
+    {t.priceHeading && groups.length > 0 && <h2 style="margin-top: 48px;">{t.priceHeading}</h2>}
+    {groups.map((g: any) => (
+      <PriceBlock group={g} headingLevel={t.priceHeading ? 'h3' : 'h2'} conditionText={rules?.globalPriceCondition} />
+    ))}
+    {t.priceBook && groups.length > 0 && (
+      <div class="book-row">
+        <a class="btn btn-primary" href={t.priceBook.href ?? '/book'}>{t.priceBook.label ?? 'Book'}</a>
+        {t.priceBook.note && <span class="hint">{t.priceBook.note}</span>}
+      </div>
+    )}
+    {t.showCancellation && <CancelNote text={rules?.cancellationPolicy} />}
+
+    {t.enquiry && (
+      <Fragment>
+        <hr style="margin-block: 48px;" />
+        <EnquiryForm site={site} heading={`Request a ${t.title.toLowerCase()} quote`} />
+      </Fragment>
+    )}
+  </div>
+</Base>

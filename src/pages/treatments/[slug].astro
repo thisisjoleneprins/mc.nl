@@ -1,29 +1,38 @@
 ---
 /**
- * Treatment detail pages, rendered from the shared treatment and
- * service-group records: title and introduction, relevant MC image, current
- * options with fixed/from/quote/consultation semantics, practical notes and
- * a clear next step. Salon Party adds its two venue choices and the quote
- * enquiry (both venues are enquiry preferences, never instant bookings).
+ * Individual treatment pages (Haircuts, Curls, Colouring, Highlights /
+ * Lowlights, Head Massage), new design per the 10 Dec 2026 briefing and
+ * design canvas: "← All treatments and prices", title and intro, an
+ * optional info block, the compact hair-length panel, the price rows (same
+ * texts and prices as /treatments), "Not sure what to book?" and the
+ * cancellation policy. Content: Studio → Treatments; prices: Studio →
+ * Services & prices.
+ *
+ * Cut & Coach and Salon Party are no longer treatment pages: they live at
+ * /cut-coach and /workshops/salon-party (their records carry `path`).
  */
 import Base from '../../layouts/Base.astro';
-import PageHead from '../../components/PageHead.astro';
-import MediaImg from '../../components/MediaImg.astro';
-import PriceBlock from '../../components/PriceBlock.astro';
-import EnquiryForm from '../../components/EnquiryForm.astro';
+import HairLength from '../../components/treat/HairLength.astro';
+import Feature from '../../components/treat/Feature.astro';
+import PriceSections from '../../components/treat/PriceSections.astro';
+import NotSure from '../../components/treat/NotSure.astro';
+import CancelNote from '../../components/treat/CancelNote.astro';
 import { renderRichText } from '../../lib/richtext';
-import { modeOf, sitePub, treatmentsPub, serviceGroupsById, bookingRules, waLinkFor } from '../../lib/pub';
+import { modeOf, sitePub, treatmentsPub, serviceGroups, bookingRules } from '../../lib/pub';
 
 const mode = modeOf(Astro);
 const { slug } = Astro.params;
 const t = treatmentsPub(mode).find((x: any) => x.slug === slug);
+if (t?.path && t.path !== `/treatments/${slug}`) {
+  return Astro.redirect(t.path, 301);
+}
 if (!t) {
   Astro.response.status = 404;
 }
 const site = sitePub(mode);
 const rules = bookingRules(mode);
-const groups = t ? serviceGroupsById(t.groups ?? [], mode) : [];
-const cta = t ? waLinkFor(site, t.waMessage ?? `Hello Maison Coiffure, I would like to book: ${t.title}.`) : '';
+const groups = serviceGroups(mode);
+const panel = t?.lengthPanel ?? 'top';
 ---
 
 {!t ? (
@@ -35,72 +44,30 @@ const cta = t ? waLinkFor(site, t.waMessage ?? `Hello Maison Coiffure, I would l
   </Base>
 ) : (
   <Base title={t.metaTitle ?? t.title} description={t.seoDescription} editId={`treatment:${t.slug}`}>
-    <PageHead
-      eyebrow="Treatments"
-      title={t.title}
-      lede={t.lede}
-      crumbs={[
-        { label: 'Home', href: '/' },
-        { label: 'Treatments', href: '/treatments' },
-        { label: t.title },
-      ]}
-    />
+    <div class="tp">
+      <div class="wrap tp-main">
+        <a class="tp-back" href="/treatments">← All treatments and prices</a>
+        <p class="tp-eyebrow">{t.eyebrow ?? 'Treatments'}</p>
+        <h1>{t.title}</h1>
+        {t.lede && <p class="tp-lede">{t.lede}</p>}
+        {t.body && <div class="tp-body" set:html={renderRichText(t.body)} />}
 
-    <div class="wrap section">
-      <div class="split" style="align-items: start;">
-        <article class="prose">
-          <div set:html={renderRichText(t.body)} />
-          {t.readMore && (
-            <details class="read-more">
-              <summary>{t.readMoreLabel ?? 'Read more'}</summary>
-              <div set:html={renderRichText(t.readMore)} />
-            </details>
-          )}
-          {t.venues && (
-            <Fragment>
-              <h2>{t.venues.heading}</h2>
-              <div set:html={renderRichText(t.venues.home)} />
-              <div set:html={renderRichText(t.venues.salon)} />
-              <p>{t.venues.note}</p>
-            </Fragment>
-          )}
-        </article>
-        <div>
-          {t.media && (
-            <div class="photo-frame" style="aspect-ratio: 4 / 5;">
-              <MediaImg mediaId={t.media} sizes="(max-width: 767px) 100vw, 45vw" />
-            </div>
-          )}
-          {(t.mediaExtra ?? []).length > 0 && (
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
-              {t.mediaExtra.map((id: string) => (
-                <div class="photo-frame" style="aspect-ratio: 4 / 5;">
-                  <MediaImg mediaId={id} sizes="(max-width: 767px) 50vw, 22vw" />
-                </div>
-              ))}
-            </div>
-          )}
-          <div class="note-box" style="margin-top: 20px;">
-            <h4>Ready when you are</h4>
-            <p>{site.availability}. Booking works simply via WhatsApp; we confirm the details together.</p>
-            <p style="margin-top: 12px;">
-              <a class="btn btn-primary" href={t.enquiry ? '#enquire' : cta} rel="noopener">{t.ctaLabel}</a>
-            </p>
+        {t.feature && <Feature feature={t.feature} />}
+        {panel === 'top' && <HairLength lengths={rules?.hairLengths ?? []} />}
+
+        <PriceSections sections={t.priceSections ?? []} groups={groups} />
+
+        {(t.after ?? []).length > 0 && (
+          <div class="tp-after">
+            {t.after.map((p: string) => <Fragment set:html={renderRichText(p)} />)}
           </div>
-        </div>
+        )}
+
+        {panel === 'bottom' && <HairLength lengths={rules?.hairLengths ?? []} above={false} />}
+
+        <NotSure site={site} />
+        <CancelNote text={rules?.cancellationPolicy} />
       </div>
-
-      {t.priceHeading && groups.length > 0 && <h2 style="margin-top: 48px;">{t.priceHeading}</h2>}
-      {groups.map((g: any) => (
-        <PriceBlock group={g} headingLevel={t.priceHeading ? 'h3' : 'h2'} conditionText={rules?.globalPriceCondition} />
-      ))}
-
-      {t.enquiry && (
-        <Fragment>
-          <hr style="margin-block: 48px;" />
-          <EnquiryForm site={site} requestType={t.enquiry} heading={`Request a ${t.title.toLowerCase()} quote`} />
-        </Fragment>
-      )}
     </div>
   </Base>
 )}

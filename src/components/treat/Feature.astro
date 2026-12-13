@@ -1,0 +1,23 @@
+---
+/** Info block in the darker sand (#EADFD4) with dark text: eyebrow,
+ *  italic heading, optional intro, and short bold-led points. */
+import { renderRichText } from '../../lib/richtext';
+
+interface Props {
+  feature: { eyebrow?: string; heading: string; intro?: string; points?: string[] };
+  level?: 'h2' | 'h3';
+}
+const { feature, level = 'h2' } = Astro.props;
+const H = level;
+---
+
+<div class="tp-feature">
+  <div>
+    {feature.eyebrow && <p class="tp-eyebrow">{feature.eyebrow}</p>}
+    <H>{feature.heading}</H>
+    {feature.intro && <p class="tp-f-intro">{feature.intro}</p>}
+  </div>
+  <div class="tp-points">
+    {(feature.points ?? []).map((pt) => <Fragment set:html={renderRichText(pt)} />)}
+  </div>
+</div>

@@ -1,19 +1,14 @@
 ---
 /**
- * Contact page, reworked for the 24 Nov 2026 feedback (C01-C03):
- * - Contact is for general questions; booking has its own page, with an
- *   explicit "To book an appointment, click here" link at the top.
- * - No Telephone row and no full phone number as page text: WhatsApp is a
- *   labelled button only.
- * - Instagram is a linked icon with an accessible name.
- * - General enquiries use the general mailbox (info@), not the appointment
- *   address.
- * - Location is the neighbourhood only (Steigereiland Noord,
- *   Amsterdam-IJburg), appointment-only, no weekday list, no street address.
- * - "Care homes" and "Products we work with" are removed from this page.
+ * Contact, new design per the 10 Dec 2026 briefing (canvas board "Contact"):
+ * "Say hello" and one intro sentence with a "Book an appointment" button,
+ * then a light sand panel with the Cal.com inline booking (same component as
+ * /book) and two short guidance lines, then two columns: Contact (WhatsApp,
+ * email, Instagram) and Visit (by appointment, address after confirmation,
+ * On location). No street address and no phone number as page text.
  */
 import Base from '../layouts/Base.astro';
-import PageHead from '../components/PageHead.astro';
+import CalEmbed from '../components/CalEmbed.astro';
 import { modeOf, sitePub, waLinkFor } from '../lib/pub';
 import { getContent } from '../lib/content';
 
@@ -21,6 +16,8 @@ const mode = modeOf(Astro);
 const page = getContent<any>('page:contact', mode);
 if (!page) Astro.response.status = 404;
 const site = sitePub(mode);
+const email = site.emailGeneral ?? site.email;
+const useCal = site.bookingMode === 'cal';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -39,61 +36,63 @@ const jsonLd = {
 
 {page && (
   <Base title={page.seo.title} description={page.seo.description} jsonLd={jsonLd} editId="page:contact">
-    <PageHead
-      eyebrow={page.eyebrow}
-      title={page.heading}
-      lede={page.lede}
-      crumbs={[{ label: 'Home', href: '/' }, { label: 'Contact' }]}
-    />
+    <div class="tp">
+      <div class="wrap tp-main is-index">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <ol><li><a href="/">Home</a></li><li><span aria-current="page">Contact</span></li></ol>
+        </nav>
+        <p class="tp-eyebrow">{page.eyebrow}</p>
+        <h1>{page.heading}</h1>
+        <p class="tp-intro">{page.lede}</p>
+        <p style="margin: 24px 0 0;"><a class="btn btn-primary" href="/book">Book an appointment</a></p>
 
-    <div class="wrap section">
-      <div class="note-box" style="margin-bottom: 36px; max-width: 62ch;">
-        <p style="margin: 0; font-size: 1.0625rem;">
-          Looking for an appointment instead?
-          <a href="/book"><strong>{page.bookLine ?? 'To book an appointment, click here'}</strong></a>.
-        </p>
-      </div>
-
-      <div class="split" style="align-items: start;">
-        <div>
-          <h2>Contact</h2>
-          <p>For general questions, choose whichever channel suits you; you will get a personal reply.</p>
-          <div style="display: grid; gap: 14px; justify-items: start; margin-top: 20px;">
-            <a class="btn btn-primary" href={waLinkFor(site, 'Hello Maison Coiffure, I have a question.')} rel="noopener">
-              Message us on WhatsApp
-            </a>
-            <p style="margin: 6px 0 0;">
-              <strong>Email</strong><br />
-              <a href={`mailto:${site.emailGeneral ?? site.email}`}>{site.emailGeneral ?? site.email}</a>
-            </p>
-            <p style="margin: 6px 0 0;">
-              <strong>Instagram</strong><br />
-              <a class="insta-link" href={site.instagram} rel="noopener" aria-label={`Maison Coiffure on Instagram, ${site.instagramHandle ?? '@maisoncoiffure.nl'}`}>
-                <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none">
-                  <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="currentColor" stroke-width="1.6" />
-                  <circle cx="12" cy="12" r="4.4" stroke="currentColor" stroke-width="1.6" />
-                  <circle cx="17.4" cy="6.6" r="1.3" fill="currentColor" />
-                </svg>
-              </a>
-            </p>
+        <section id="book" class="tp-book" aria-labelledby="book-h">
+          <div class="tp-book-head">
+            <h2 id="book-h">Book an appointment</h2>
+            <p>Monday to Saturday · by appointment only</p>
           </div>
-        </div>
+          {useCal ? (
+            <CalEmbed calLink={site.calLink ?? 'maisoncoiffure'} id="contact-cal" />
+          ) : (
+            <div class="tp-wa-book">
+              <p>Send your preferred treatment, hair length and days via WhatsApp, or use the request form. We reply personally to confirm your appointment.</p>
+              <div class="tp-actions">
+                <a class="btn btn-primary" href={waLinkFor(site, 'Hello Maison Coiffure, I would like to book an appointment.')} rel="noopener">Book via WhatsApp</a>
+                <a class="btn btn-quiet" href="/book">Request form</a>
+              </div>
+            </div>
+          )}
+          <div class="tp-notes2">
+            <p><strong>First colour, highlight or lowlight visit?</strong>{' '}Book the free 15-minute consultation first.</p>
+            <p><strong>Not sure what to book?</strong>{' '}<a href={waLinkFor(site, 'Hello Maison Coiffure, I am not sure what to book.')} rel="noopener">Send a WhatsApp</a> and I will help you choose.</p>
+          </div>
+        </section>
 
-        <div>
-          <h2>Visit</h2>
-          <address style="font-style: normal;">
-            <strong>{site.name}</strong><br />
-            {site.addressLine}
-          </address>
-          <p style="margin-top: 16px;">
-            By appointment only. {site.walkIns} The exact address follows when your appointment is confirmed.
-          </p>
-          <h3 style="margin-top: 34px;">On location</h3>
-          <p>
-            Maison Coiffure also comes to you in {site.onLocationArea}: at homes for a
-            <a href="/treatments/salon-party">salon party</a> or a
-            <a href="/workshops">workshop</a> with 4-6 guests.
-          </p>
+        <div class="tp-contact-grid">
+          <section aria-labelledby="contact-h">
+            <h2 id="contact-h">Contact</h2>
+            <p class="tp-sec-intro">For general questions, choose whichever channel suits you; you will get a personal reply.</p>
+            <div class="tp-crow"><div class="tp-n">WhatsApp</div><div><a href={waLinkFor(site, 'Hello Maison Coiffure, I have a question.')} rel="noopener">Send a message</a></div></div>
+            <div class="tp-crow"><div class="tp-n">Email</div><div><a href={`mailto:${email}`}>{email}</a></div></div>
+            <div class="tp-crow">
+              <div class="tp-n">Instagram</div>
+              <div><a href={site.instagram} rel="noopener">{site.instagramHandle ?? '@maisoncoiffure.nl'}</a></div>
+            </div>
+          </section>
+          <section aria-labelledby="visit-h">
+            <h2 id="visit-h">Visit</h2>
+            <p class="tp-sec-intro" style="margin-bottom: 0;">
+              <strong style="color: var(--ink);">{site.name}</strong>, {site.addressLine}.<br />
+              {page.visitLine ?? 'By appointment only, Monday to Saturday. You receive the exact address when your appointment is confirmed.'}
+            </p>
+            <div class="tp-onloc">
+              <p><strong>On location</strong></p>
+              <p>
+                Maison Coiffure also comes to you in {site.onLocationArea}: at homes for a
+                {' '}<a href="/workshops/salon-party">salon party</a> or a <a href="/workshops">workshop</a> with 4 to 6 guests.
+              </p>
+            </div>
+          </section>
         </div>
       </div>
     </div>

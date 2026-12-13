@@ -5,7 +5,7 @@ import { statusBadge, publicPathOf } from '../../lib/studio';
 
 const recent = recentEdits(8);
 const pending = unpublishedChanges();
-const ev = lastEvent();
+const ev = await lastEvent();
 ---
 
 <Studio title="Overview" active="overview">

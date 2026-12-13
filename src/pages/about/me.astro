@@ -2,7 +2,7 @@
 /**
  * The stylist directory. With one active stylist the full profile is shown
  * directly; when several real stylists exist, a portrait list links to
- * individual profiles at /about/hairstylists/<slug> without redesigning this
+ * individual profiles at /about/me/<slug> without redesigning this
  * structure. Only real, active profiles are ever published.
  */
 import Base from '../../layouts/Base.astro';
@@ -64,7 +64,7 @@ const single = stylists.length === 1 ? stylists[0] : null;
       ) : (
         <div class="card-grid">
           {stylists.map((s: any) => (
-            <a class="tile-link" href={`/about/hairstylists/${s.slug}`}>
+            <a class="tile-link" href={`/about/me/${s.slug}`}>
               <span class="photo-frame"><MediaImg mediaId={s.portrait} sizes="(max-width: 599px) 100vw, 33vw" /></span>
               <h3>{s.displayName || 'Hairstylist'}</h3>
               <p>{s.role}</p>

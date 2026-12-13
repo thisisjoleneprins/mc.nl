@@ -1,0 +1,223 @@
+/**
+ * One-time content updates for databases that were seeded before a content
+ * change (the seed itself only runs on an empty database).
+ *
+ * "2026-12-11-briefing" applies the developer briefing of 10 Dec 2026 to an
+ * existing database (production on Neon was seeded on 10 Dec 2026): it
+ * writes the new seed content as a new draft AND published revision of each
+ * changed record (the previous version stays in Studio → History and can be
+ * restored), deletes the Superloop, curly-haircut and Care Homes records,
+ * registers the new hero photographs and adds the URL redirects. Settings
+ * records are merged key by key so other business details are untouched.
+ *
+ * It runs once, in one transaction, under an advisory lock (several cold
+ * starting servers cannot apply it twice), and records itself in config as
+ * "update:2026-12-11-briefing". A freshly seeded database is marked as
+ * already up to date.
+ */
+import { getPool, now, type Queryable } from './db';
+import { seedSnapshot, BRIEFING_REDIRECTS } from './seed';
+
+const UPDATE_LOCK = 72_431_002;
+const UPDATES = ['2026-12-11-briefing'] as const;
+const EDITOR = 'content update 11 Dec 2026';
+
+/** Records replaced wholesale by the seed version. */
+const REPLACE = [
+  'service-group:haircuts',
+  'service-group:curl-extra',
+  'service-group:signature-blow-dry',
+  'service-group:colour-consultation',
+  'service-group:permanent-colour',
+  'service-group:semi-permanent-colour',
+  'service-group:toner',
+  'service-group:foil-highlights',
+  'service-group:cap-highlights',
+  'service-group:nourishing-treatment',
+  'service-group:curl-treatment',
+  'service-group:wellaplex',
+  'service-group:recovery-programme',
+  'service-group:head-massage',
+  'service-group:coaching',
+  'treatment:haircuts',
+  'treatment:curls',
+  'treatment:colouring',
+  'treatment:highlights-lowlights',
+  'treatment:head-massage',
+  'treatment:cut-coach',
+  'treatment:salon-party',
+  'stylist:founder',
+  'page:home',
+  'page:philosophy',
+  'page:hairstylists',
+  'page:treatments',
+  'page:workshops',
+  'page:contact',
+  'page:book',
+];
+
+/** Settings records: only these keys are set; everything else is kept. */
+const MERGE: Record<string, string[]> = {
+  'settings:site': ['footerVisitLine', 'bookingDays', 'calLink', 'bookingMode'],
+  'settings:nav': ['items'],
+  'settings:booking': ['hairLengths', 'globalPriceCondition', 'cancellationPolicy'],
+};
+
+/** Discontinued (Superloop, separate curly haircut) or removed (Care Homes). */
+const DELETE = [
+  'treatment:superloop',
+  'service-group:superloop',
+  'service-group:curly-haircuts',
+  'page:care-homes',
+];
+
+const NEW_MEDIA = ['hero-original-wide', 'hero-original-tall'];
+
+export async function markUpdatesApplied(c: Queryable, how: string): Promise<void> {
+  for (const u of UPDATES) {
+    await c.query(
+      `INSERT INTO config(key, value) VALUES($1, $2) ON CONFLICT(key) DO NOTHING`,
+      [`update:${u}`, `${how} ${now()}`]
+    );
+  }
+}
+
+async function revision(c: Queryable, id: string, version: number, action: string, json: string) {
+  await c.query(
+    'INSERT INTO revisions(record_id, version, action, json, editor, created_at) VALUES($1,$2,$3,$4,$5,$6)',
+    [id, version, action, json, EDITOR, now()]
+  );
+}
+
+async function event(c: Queryable, kind: string, id: string) {
+  await c.query('INSERT INTO events(kind, record_id, at) VALUES($1,$2,$3)', [kind, id, now()]);
+}
+
+/** Write `data` as the new draft and published version of record `id`. */
+async function putRecord(c: Queryable, id: string, type: string, title: string, data: any, publish: boolean) {
+  const json = JSON.stringify(data);
+  const cur = (await c.query('SELECT draft_version FROM records WHERE id = $1 FOR UPDATE', [id])).rows[0];
+  if (!cur) {
+    await c.query(
+      `INSERT INTO records(id, type, title, draft, published, draft_version, published_version, ever_published, updated_at, updated_by)
+       VALUES($1,$2,$3,$4,$5,1,$6,$7,$8,$9)`,
+      [id, type, title, json, publish ? json : null, publish ? 1 : 0, publish ? 1 : 0, now(), EDITOR]
+    );
+    await revision(c, id, 1, 'create', json);
+    if (publish) await event(c, 'publish', id);
+    return;
+  }
+  const v = Number(cur.draft_version) + 1;
+  await c.query(
+    `UPDATE records SET title = $1, draft = $2, draft_version = $3,
+       published = CASE WHEN $5 THEN $2 ELSE published END,
+       published_version = CASE WHEN $5 THEN $3 ELSE published_version END,
+       ever_published = CASE WHEN $5 THEN 1 ELSE ever_published END,
+       updated_at = $4, updated_by = $6
+     WHERE id = $7`,
+    [title, json, v, now(), publish, EDITOR, id]
+  );
+  await revision(c, id, v, 'save', json);
+  if (publish) {
+    await revision(c, id, v, 'publish', json);
+    await event(c, 'publish', id);
+  }
+}
+
+async function apply20261211(c: Queryable): Promise<void> {
+  const { records, media } = seedSnapshot();
+
+  // Report owner edits made since the seed, so they can be re-applied from
+  // Studio → History if wanted (they are never lost: history keeps them).
+  const edited = (
+    await c.query(
+      `SELECT DISTINCT record_id FROM revisions WHERE editor <> 'seed' AND record_id = ANY($1)`,
+      [[...REPLACE, ...Object.keys(MERGE)]]
+    )
+  ).rows.map((r: any) => r.record_id);
+  if (edited.length) {
+    console.warn(`[content update 2026-12-11] replacing records that had Studio edits (kept in History): ${edited.join(', ')}`);
+  }
+
+  for (const id of REPLACE) {
+    const r = records.get(id);
+    if (!r) throw new Error(`content update: no seed record ${id}`);
+    await putRecord(c, id, r.type, r.title, r.data, r.publish);
+  }
+
+  for (const [id, keys] of Object.entries(MERGE)) {
+    const r = records.get(id)!;
+    const row = (await c.query('SELECT type, title, draft, published FROM records WHERE id = $1', [id])).rows[0];
+    if (!row) {
+      await putRecord(c, id, r.type, r.title, r.data, true);
+      continue;
+    }
+    const base = JSON.parse(row.published ?? row.draft);
+    for (const k of keys) base[k] = r.data[k];
+    await putRecord(c, id, row.type, row.title, base, true);
+  }
+
+  for (const id of DELETE) {
+    const row = (await c.query('SELECT draft, draft_version FROM records WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    if (!row) continue;
+    await revision(c, id, Number(row.draft_version), 'delete', row.draft);
+    await c.query('DELETE FROM records WHERE id = $1', [id]);
+    await event(c, 'delete', id);
+  }
+
+  for (const v of media) {
+    if (!NEW_MEDIA.includes(String(v[0]))) continue;
+    await c.query(
+      `INSERT INTO media(id, kind, base, ext, widths, w, h, alt, caption, credit, status, focal_x, focal_y, focal_xm, focal_ym, origin, created_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT(id) DO NOTHING`,
+      v
+    );
+  }
+
+  for (const [from, to] of BRIEFING_REDIRECTS) {
+    await c.query(
+      `INSERT INTO redirects(from_path, to_path, created_at) VALUES($1,$2,$3)
+       ON CONFLICT(from_path) DO UPDATE SET to_path = excluded.to_path`,
+      [from, to, now()]
+    );
+    await c.query('DELETE FROM redirects WHERE from_path = $1', [to]);
+  }
+}
+
+/** Apply pending updates. Returns true when content changed. */
+export async function applyContentUpdates(): Promise<boolean> {
+  const pool = getPool();
+  const pending = await pool.query(
+    `SELECT key FROM config WHERE key = ANY($1)`,
+    [UPDATES.map((u) => `update:${u}`)]
+  );
+  if (pending.rows.length === UPDATES.length) return false;
+
+  const client = await pool.connect();
+  let changed = false;
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock($1)', [UPDATE_LOCK]);
+    const done = new Set(
+      (await client.query(`SELECT key FROM config WHERE key LIKE 'update:%'`)).rows.map((r: any) => r.key)
+    );
+    if (!done.has('update:2026-12-11-briefing')) {
+      await apply20261211(client);
+      await client.query(`INSERT INTO config(key, value) VALUES($1, $2)`, ['update:2026-12-11-briefing', `applied ${now()}`]);
+      changed = true;
+    }
+    if (changed) {
+      await client.query(
+        `INSERT INTO config(key, value) VALUES('content_rev', '1')
+         ON CONFLICT(key) DO UPDATE SET value = ((config.value)::bigint + 1)::text`
+      );
+    }
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+  return changed;
+}

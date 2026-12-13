@@ -1,22 +1,40 @@
 ---
 import Studio from '../../layouts/Studio.astro';
-import { userCount, createUser, startSession } from '../../lib/auth';
+import { userCount, createFirstOwner, startSession } from '../../lib/auth';
+import { timingSafeEqual } from 'node:crypto';
 
-if (userCount() > 0) return Astro.redirect('/studio/login');
+if ((await userCount()) > 0) return Astro.redirect('/studio/login');
+
+/* The database is permanent and public, so on a hosted deployment the first
+   owner account can only be created with the setup code from the hosting
+   settings (STUDIO_SETUP_CODE). Local development needs no code. */
+const setupCode = process.env.STUDIO_SETUP_CODE ?? '';
+const hosted = process.env.VERCEL === '1';
+const needsCode = Boolean(setupCode) || hosted;
+const locked = hosted && !setupCode;
+const codeOk = (given: string) => {
+  const a = Buffer.from(given.trim());
+  const b = Buffer.from(setupCode);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
 
 let error = '';
-if (Astro.request.method === 'POST') {
+if (Astro.request.method === 'POST' && locked) {
+  error = 'Studio setup is locked: add STUDIO_SETUP_CODE to the hosting environment first.';
+} else if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const name = String(form.get('name') ?? '').trim();
   const email = String(form.get('email') ?? '').trim();
   const password = String(form.get('password') ?? '');
   const confirm = String(form.get('confirm') ?? '');
-  if (!name || !email || !email.includes('@')) error = 'Please fill in your name and a valid email address.';
+  if (needsCode && !codeOk(String(form.get('code') ?? ''))) error = 'That setup code is not right.';
+  else if (!name || !email || !email.includes('@')) error = 'Please fill in your name and a valid email address.';
   else if (password.length < 10) error = 'Choose a password of at least 10 characters.';
   else if (password !== confirm) error = 'The two passwords do not match.';
   else {
-    const user = createUser(email, name, 'owner', password, true);
-    startSession(Astro.cookies, user.id);
+    const user = await createFirstOwner(email, name, password);
+    if (!user) return Astro.redirect('/studio/login');
+    await startSession(Astro.cookies, user.id);
     return Astro.redirect('/studio');
   }
 }
@@ -30,8 +48,22 @@ if (Astro.request.method === 'POST') {
     </div>
   </div>
   {error && <p class="notice bad">{error}</p>}
+  {locked ? (
+  <div class="panel" style="max-width: 480px;">
+    <p>Setup is locked on this hosted site until a setup code is configured. Whoever manages the
+    hosting adds <code class="token">STUDIO_SETUP_CODE</code> to the environment variables and
+    shares the code with the owner.</p>
+  </div>
+  ) : (
   <div class="panel" style="max-width: 480px;">
     <form method="post">
+      {needsCode && (
+        <div class="field">
+          <label for="su-code">Setup code</label>
+          <input id="su-code" name="code" type="password" required autocomplete="off" />
+          <p class="help">Given to you by whoever set up the website hosting.</p>
+        </div>
+      )}
       <div class="field">
         <label for="su-name">Your name</label>
         <input id="su-name" name="name" type="text" required autocomplete="name" />
@@ -53,4 +85,5 @@ if (Astro.request.method === 'POST') {
       <button class="btn primary" type="submit">Create owner account</button>
     </form>
   </div>
+  )}
 </Studio>

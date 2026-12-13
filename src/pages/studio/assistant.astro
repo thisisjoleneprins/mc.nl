@@ -9,14 +9,14 @@ import { listRecords, lastEvent, withdrawnRecordIds } from '../../lib/content';
 import { richTextToPlain } from '../../lib/richtext';
 import { getConfig } from '../../lib/db';
 
-const ev = lastEvent();
+const ev = await lastEvent();
 const published = [
   ...listRecords('page'),
   ...listRecords('treatment'),
   ...listRecords('stylist'),
   ...listRecords('blogpost'),
 ].filter((r) => r.published && ((r.type !== 'stylist') || (r.published as any).active));
-const withdrawn = withdrawnRecordIds();
+const withdrawn = await withdrawnRecordIds();
 const token = getConfig('assistant_token');
 const inspect = Astro.url.searchParams.get('inspect');
 const inspected = inspect ? published.find((r) => r.id === inspect) : null;

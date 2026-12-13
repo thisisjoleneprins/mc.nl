@@ -12,12 +12,12 @@ if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const revId = Number(form.get('rev'));
   if (revId) {
-    restoreRevision(id, revId, user.name);
+    await restoreRevision(id, revId, user.name);
     return Astro.redirect(`/studio/edit/${id}?saved=1`);
   }
 }
 
-const revisions = listRevisions(id);
+const revisions = await listRevisions(id);
 const ACTION_LABELS: Record<string, string> = {
   create: 'Created', save: 'Draft saved', publish: 'Published', unpublish: 'Taken off the website', restore: 'Restored', delete: 'Deleted',
 };

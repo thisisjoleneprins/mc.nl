@@ -1,10 +1,7 @@
 ---
 import Studio from '../../../layouts/Studio.astro';
 import { getMedia, mediaUrl, mediaUsages } from '../../../lib/content';
-import { db } from '../../../lib/db';
-import { MEDIA_DIR } from '../../../lib/db';
-import { readdir, unlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { tx } from '../../../lib/db';
 
 const id = String(Astro.params.id);
 let m = getMedia(id);
@@ -18,17 +15,26 @@ if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const action = String(form.get('action') ?? 'save');
   if (action === 'save') {
-    db.prepare('UPDATE media SET alt = ?, caption = ?, credit = ?, status = ?, focal_x = ?, focal_y = ?, focal_xm = ?, focal_ym = ? WHERE id = ?').run(
-      String(form.get('alt') ?? m.alt),
-      String(form.get('caption') ?? ''),
-      String(form.get('credit') ?? ''),
-      String(form.get('status') ?? m.status),
-      Number(form.get('focal_x') ?? m.focal_x),
-      Number(form.get('focal_y') ?? m.focal_y),
-      Number(form.get('focal_xm') ?? m.focal_xm),
-      Number(form.get('focal_ym') ?? m.focal_ym),
-      id
-    );
+    const num = (v: FormDataEntryValue | null, fallback: number) => {
+      const n = Number(v ?? fallback);
+      return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : fallback;
+    };
+    await tx(async (c) => {
+      await c.query(
+        'UPDATE media SET alt = $1, caption = $2, credit = $3, status = $4, focal_x = $5, focal_y = $6, focal_xm = $7, focal_ym = $8 WHERE id = $9',
+        [
+          String(form.get('alt') ?? m!.alt),
+          String(form.get('caption') ?? ''),
+          String(form.get('credit') ?? ''),
+          String(form.get('status') ?? m!.status),
+          num(form.get('focal_x'), m!.focal_x),
+          num(form.get('focal_y'), m!.focal_y),
+          num(form.get('focal_xm'), m!.focal_xm),
+          num(form.get('focal_ym'), m!.focal_ym),
+          id,
+        ]
+      );
+    });
     m = getMedia(id)!;
     notice = 'Saved. Pages using this photo pick the change up immediately.';
   } else if (action === 'delete') {
@@ -37,10 +43,10 @@ if (Astro.request.method === 'POST') {
     } else if (m.kind === 'static') {
       bad = 'This photo comes from the preserved archive selection and cannot be deleted here; mark it "not ready" to keep it off the site.';
     } else {
-      for (const f of await readdir(MEDIA_DIR)) {
-        if (f.startsWith(`${id}-`) || f.startsWith(`original-${id}.`)) await unlink(join(MEDIA_DIR, f));
-      }
-      db.prepare('DELETE FROM media WHERE id = ?').run(id);
+      // media_files rows go with it (ON DELETE CASCADE).
+      await tx(async (c) => {
+        await c.query('DELETE FROM media WHERE id = $1', [id]);
+      });
       return Astro.redirect('/studio/media');
     }
   }

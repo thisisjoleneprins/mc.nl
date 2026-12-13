@@ -1,0 +1,21 @@
+---
+/** "Not sure what to book?" block at the bottom of every treatment page
+ *  (replaces the old "Ready when you are" sidebar). */
+import { waLinkFor } from '../../lib/pub';
+
+interface Props {
+  site: any;
+}
+const { site } = Astro.props;
+---
+
+<section class="tp-notsure" aria-labelledby="not-sure-h">
+  <div>
+    <h2 id="not-sure-h">Not sure what to book?</h2>
+    <p>Whether you're new or just need some help choosing the right treatment, contact Maison Coiffure on WhatsApp; we are happy to guide you.</p>
+  </div>
+  <div class="tp-actions">
+    <a class="btn btn-primary" href="/book">Book an appointment</a>
+    <a class="btn btn-quiet" href={waLinkFor(site, 'Hello Maison Coiffure, I would like some advice about which treatment to book.')} rel="noopener">WhatsApp for advice</a>
+  </div>
+</section>

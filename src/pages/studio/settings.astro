@@ -1,7 +1,7 @@
 ---
 import Studio from '../../layouts/Studio.astro';
-import { listUsers, createUser, deleteUser } from '../../lib/auth';
-import { getConfig, setConfig, db, DATA_DIR } from '../../lib/db';
+import { listUsers, createUser, deleteUser, setPassword } from '../../lib/auth';
+import { getConfig, setConfig } from '../../lib/db';
 import { randomBytes } from 'node:crypto';
 
 const user = (Astro.locals as any).user;
@@ -21,33 +21,33 @@ if (Astro.request.method === 'POST') {
     if (!name || !email.includes('@') || password.length < 10) bad = 'Fill in a name, valid email and a password of at least 10 characters.';
     else {
       try {
-        createUser(email, name, 'editor', password, publish);
+        await createUser(email, name, 'editor', password, publish);
         notice = `${name} can now sign in with that email and password. Ask them to change the password after their first sign-in (Settings appears for them without the access panel).`;
       } catch {
         bad = 'That email address already has an account.';
       }
     }
   } else if (action === 'remove') {
-    deleteUser(String(form.get('id')));
+    await deleteUser(String(form.get('id')));
     notice = 'Access revoked.';
   } else if (action === 'rotate-token') {
-    setConfig('assistant_token', randomBytes(24).toString('hex'));
+    await setConfig('assistant_token', randomBytes(24).toString('hex'));
     notice = 'A new assistant token was generated; any existing integration must be updated with it.';
   } else if (action === 'password') {
-    const { hashPassword, verifyPassword, findUserByEmail } = await import('../../lib/auth');
+    const { verifyPassword, findUserByEmail } = await import('../../lib/auth');
     const current = String(form.get('current') ?? '');
     const next = String(form.get('next') ?? '');
-    const me = findUserByEmail(user.email)!;
+    const me = (await findUserByEmail(user.email))!;
     if (!verifyPassword(current, me.pass_hash)) bad = 'The current password is not right.';
     else if (next.length < 10) bad = 'Choose a new password of at least 10 characters.';
     else {
-      db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hashPassword(next), user.id);
+      await setPassword(user.id, next);
       notice = 'Password changed.';
     }
   }
 }
 
-const users = listUsers();
+const users = await listUsers();
 const token = getConfig('assistant_token');
 ---
 
@@ -125,10 +125,10 @@ const token = getConfig('assistant_token');
           <a class="btn primary" href="/studio/backup" download>Download content backup (JSON)</a>
         </p>
         <p class="help">
-          The complete data lives in the <code class="token">data/</code> folder next to the website
-          (database and uploaded media). Copying that folder is a full backup; putting it back and
-          restarting is the tested restore. Aim for a daily copy kept at least 30 days once the site
-          is hosted; the owner guide explains this in plain steps.
+          Everything (content, history, accounts and uploaded photos) is stored in the website's
+          Neon Postgres database. Neon keeps a restore window, so whoever manages the hosting can
+          restore the database to an earlier moment from the Neon console. This download is an
+          extra copy to keep yourself, for example once a month.
         </p>
       </div>
 

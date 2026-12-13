@@ -1,0 +1,36 @@
+---
+/**
+ * Price sections of /treatments and the treatment pages. Each section names
+ * its service groups (Studio → Services & prices); headings, intros and the
+ * info blocks come from the page or treatment record.
+ */
+import PriceRows from './PriceRows.astro';
+import Feature from './Feature.astro';
+import { renderRichText } from '../../lib/richtext';
+
+interface Props {
+  sections: any[];
+  groups: any[]; // all published service groups
+}
+const { sections = [], groups = [] } = Astro.props;
+const byId = (id: string) => groups.find((g: any) => g.id === id);
+---
+
+{sections.map((s: any) => {
+  const gs = (s.groups ?? []).map(byId).filter(Boolean);
+  return (
+    <section id={s.id} class={`tp-section${s.small ? ' is-small' : ''}`} aria-labelledby={`${s.id}-h`}>
+      <h2 id={`${s.id}-h`}>{s.heading}</h2>
+      {(Array.isArray(s.intro) ? s.intro : s.intro ? [s.intro] : []).map((p: string) => (
+        <div class="tp-sec-intro" set:html={renderRichText(p)} />
+      ))}
+      <PriceRows groups={gs} rowOrder={s.rowOrder} copyOverrides={s.copyOverrides} />
+      {(s.notes ?? []).length > 0 && (
+        <div class="tp-gnotes">
+          {s.notes.map((n: string) => <Fragment set:html={renderRichText(n)} />)}
+        </div>
+      )}
+      {s.feature && <Feature feature={s.feature} level="h3" />}
+    </section>
+  );
+})}

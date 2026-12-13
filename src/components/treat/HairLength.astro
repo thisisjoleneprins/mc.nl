@@ -1,0 +1,28 @@
+---
+/** Compact "What's your Hair Length?" panel (light sand), shared by
+ *  /treatments and the Haircuts, Curls, Colouring and Highlights pages.
+ *  Lengths come from Studio → Booking rules. */
+interface Props {
+  lengths: any[];
+  above?: boolean; // the panel sits above the prices (wording "below")
+}
+const { lengths = [], above = true } = Astro.props;
+---
+
+<section class="tp-panel" aria-labelledby="hair-length-h">
+  <h2 id="hair-length-h">What's your Hair Length?</h2>
+  <p>Prices and times{above ? ' below' : ''} are set by hair length and an average amount of hair.</p>
+  <div class="tp-lengths">
+    {lengths.map((l: any) => (
+      <div>
+        <div class="tp-n">{l.name}</div>
+        <div class="tp-d">{l.def ?? l.short}</div>
+      </div>
+    ))}
+  </div>
+  <div class="tp-notes2">
+    <p><strong>Extra time, €12.50.</strong> When your hair needs noticeably more time or product, a surcharge of €12.50 applies. Think of exceptionally thick, very long or tangled hair, or curls that benefit from an extra wash and wet cut. We always tell you before the treatment begins.</p>
+    <p><strong>A quick blow-dry is always included.</strong> Would you like a longer, styled finish? Add a <a href="/treatments/haircuts#styling">Signature Blow-Dry</a>.</p>
+    <p><strong>Every service applies to every client.</strong> Maison Coiffure uses inclusive, hair-based categories rather than separate menus for women and men.</p>
+  </div>
+</section>

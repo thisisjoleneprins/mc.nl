@@ -55,13 +55,13 @@ const text = async (r) => await r.text();
   ok('home is served with published content', home.includes('Sometimes you need a haircut') && home.includes('hero-landing'));
   ok('home keeps confirmed brand names only', home.includes('Kérastase') && home.includes('Moroccanoil'));
   const treat = await text(await req('/treatments'));
-  ok('catalogue server-rendered with prices', treat.includes('Curly haircut, short hair') && treat.includes('€49') && treat.includes('From €85'));
-  ok('price semantics survive (from / free consultation)', treat.includes('From €85') && treat.includes('Free · €0'));
+  ok('catalogue server-rendered with prices', treat.includes('Student haircut') && treat.includes('€35') && treat.includes('From €95'));
+  ok('price semantics survive (from / free consultation / surcharge)', treat.includes('From €95') && /Free\s*<small[^>]*>15 min/.test(treat) && treat.includes('+ €12.50'));
   ok('retired Gracefully Grey plan absent from the catalogue', !/Gracefully Grey/.test(treat));
-  const party = await text(await req('/treatments/salon-party'));
+  const party = await text(await req('/workshops/salon-party'));
   ok('salon party page with both venues', party.includes('At your home.') && party.includes('At Maison Coiffure.'));
   const sm = await text(await req('/sitemap.xml'));
-  ok('sitemap lists published canonical pages', sm.includes('/treatments/superloop') && sm.includes('<lastmod>'));
+  ok('sitemap lists published canonical pages', sm.includes('/treatments/head-massage') && sm.includes('/cut-coach') && sm.includes('<lastmod>'));
   ok('robots blocks studio', (await text(await req('/robots.txt'))).includes('Disallow: /studio'));
 }
 
@@ -164,26 +164,26 @@ const text = async (r) => await r.text();
 
 /* ---- 8. unpublish removes everywhere ---- */
 {
-  const ed = await text(await req('/studio/edit/treatment:superloop'));
+  const ed = await text(await req('/studio/edit/treatment:head-massage'));
   const v = ed.match(/name="baseVersion" value="(\d+)"/)[1];
-  await post('/studio/edit/treatment:superloop', { baseVersion: v, action: 'unpublish' });
-  const page = await req('/treatments/superloop');
+  await post('/studio/edit/treatment:head-massage', { baseVersion: v, action: 'unpublish' });
+  const page = await req('/treatments/head-massage');
   ok('unpublished treatment returns 404 on the site', page.status === 404);
   const sm = await text(await req('/sitemap.xml'));
-  ok('unpublished treatment leaves the sitemap immediately', !sm.includes('/treatments/superloop'));
+  ok('unpublished treatment leaves the sitemap immediately', !sm.includes('/treatments/head-massage'));
   const settings = await text(await req('/studio/settings'));
   const token = settings.match(/<code class="token"[^>]*>([a-f0-9]{48})<\/code>/)?.[1];
   const exp = await (await req('/api/assistant/content/v1', { headers: { authorization: `Bearer ${token}` } })).json();
-  const rec = exp.records.find((r) => r.id === 'treatment:superloop');
+  const rec = exp.records.find((r) => r.id === 'treatment:head-massage');
   ok('assistant export marks it withdrawn, not active', rec?.state === 'withdrawn');
   // restore
-  const ed2 = await text(await req('/studio/edit/treatment:superloop'));
+  const ed2 = await text(await req('/studio/edit/treatment:head-massage'));
   const v2 = ed2.match(/name="baseVersion" value="(\d+)"/)[1];
-  await post('/studio/edit/treatment:superloop', { baseVersion: v2, action: 'publish' });
-  const ed3 = await text(await req('/studio/edit/treatment:superloop'));
+  await post('/studio/edit/treatment:head-massage', { baseVersion: v2, action: 'publish' });
+  const ed3 = await text(await req('/studio/edit/treatment:head-massage'));
   const v3 = ed3.match(/name="baseVersion" value="(\d+)"/)[1];
-  await post('/studio/edit/treatment:superloop', { baseVersion: v3, action: 'publish-confirm' });
-  ok('republish restores the page', (await req('/treatments/superloop')).status === 200);
+  await post('/studio/edit/treatment:head-massage', { baseVersion: v3, action: 'publish-confirm' });
+  ok('republish restores the page', (await req('/treatments/head-massage')).status === 200);
 }
 
 /* ---- 9. concurrent edits conflict instead of overwriting ---- */

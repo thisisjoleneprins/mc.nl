@@ -1,15 +1,16 @@
 import { defineMiddleware } from 'astro:middleware';
 import { ensureSeeded } from './lib/seed';
 import { currentUser, userCount } from './lib/auth';
-import { db } from './lib/db';
+import { sync, snapRedirect } from './lib/db';
 
-let seeded = false;
+// Schema + first-run seed once per server instance; afterwards one cheap
+// revision check per request keeps the in-memory content snapshot current.
+let ready: Promise<void> | null = null;
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  if (!seeded) {
-    ensureSeeded();
-    seeded = true;
-  }
+  if (!ready) ready = ensureSeeded().catch((e) => { ready = null; throw e; });
+  await ready;
+  await sync();
 
   const path = context.url.pathname.replace(/\/+$/, '') || '/';
 
@@ -26,7 +27,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  const user = currentUser(context.cookies);
+  const user = await currentUser(context.cookies);
   context.locals.user = user;
 
   // Draft preview is only ever served to a signed-in Studio session.
@@ -38,7 +39,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     context.response?.headers?.set?.('X-Robots-Tag', 'noindex');
     const open = path === '/studio/login' || path === '/studio/setup';
     if (!user && !open) {
-      if (userCount() === 0) return context.redirect('/studio/setup');
+      if ((await userCount()) === 0) return context.redirect('/studio/setup');
       return context.redirect('/studio/login');
     }
     if (user && path === '/studio/login') return context.redirect('/studio');
@@ -49,11 +50,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // Public URL redirects (kept up to date when Studio renames a page URL).
-  const redirect = db.prepare('SELECT to_path FROM redirects WHERE from_path = ?').get(path) as
-    | { to_path: string }
-    | undefined;
-  if (redirect && redirect.to_path !== path) {
-    return context.redirect(redirect.to_path, 301);
+  const redirectTo = snapRedirect(path);
+  if (redirectTo && redirectTo !== path) {
+    return context.redirect(redirectTo, 301);
   }
 
   return next();

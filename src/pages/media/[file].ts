@@ -1,30 +1,27 @@
 /**
- * Serves web derivatives of media uploaded through Studio. Only files that
- * exist in the managed media directory are served; nothing else on disk is
- * reachable through this route.
+ * Serves web derivatives of media uploaded through Studio from the database
+ * (media_files). Only "<id>-<width>.<ext>" derivatives are reachable; the
+ * stored originals are never served. Files never change once written (a new
+ * upload gets a new id), so they are cached for a year at the CDN/browser.
  */
 import type { APIRoute } from 'astro';
-import { createReadStream, existsSync, statSync } from 'node:fs';
-import { join, normalize } from 'node:path';
-import { Readable } from 'node:stream';
-import { MEDIA_DIR } from '../../lib/db';
+import { q1 } from '../../lib/db';
 
-export const GET: APIRoute = ({ params }) => {
+export const GET: APIRoute = async ({ params }) => {
   const file = String(params.file ?? '');
-  if (!/^[a-z0-9-]+-\d+\.(webp|jpg|jpeg|png)$/i.test(file)) {
+  if (!/^[a-z0-9-]+-\d+\.(webp|jpg|jpeg|png)$/i.test(file) || file.startsWith('original-')) {
     return new Response('Not found', { status: 404 });
   }
-  const path = normalize(join(MEDIA_DIR, file));
-  if (!path.startsWith(MEDIA_DIR) || !existsSync(path)) {
-    return new Response('Not found', { status: 404 });
-  }
-  const stat = statSync(path);
-  const type = file.endsWith('.webp') ? 'image/webp' : file.endsWith('.png') ? 'image/png' : 'image/jpeg';
-  return new Response(Readable.toWeb(createReadStream(path)) as any, {
+  const row = await q1<{ content_type: string; bytes: Buffer }>(
+    'SELECT content_type, bytes FROM media_files WHERE name = $1',
+    [file]
+  );
+  if (!row) return new Response('Not found', { status: 404 });
+  return new Response(new Uint8Array(row.bytes), {
     headers: {
-      'Content-Type': type,
-      'Content-Length': String(stat.size),
-      'Cache-Control': 'public, max-age=86400',
+      'Content-Type': row.content_type,
+      'Content-Length': String(row.bytes.length),
+      'Cache-Control': 'public, max-age=31536000, immutable',
     },
   });
 };

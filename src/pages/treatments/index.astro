@@ -1,97 +1,56 @@
 ---
 /**
- * Treatments index: a useful destination in its own right, rendered from the
- * shared catalogue records. Category anchors, readable descriptions, current
- * prices with correct semantics, hair-care/recovery at #hair-care, and the
- * global price condition where it applies.
+ * /treatments, new design per the 10 Dec 2026 briefing and design canvas:
+ * section pills, the compact hair-length panel, one price row per treatment
+ * with a column per hair length, the "Not sure what to book?" block and the
+ * cancellation policy. Cut & Coach and Salon Party have their own pages.
+ * Headings and intros come from page:treatments (priceSections); prices from
+ * the shared service groups (Studio → Services & prices).
  */
 import Base from '../../layouts/Base.astro';
-import PageHead from '../../components/PageHead.astro';
-import TreatmentExplorer from '../../components/TreatmentExplorer.astro';
-import PriceBlock from '../../components/PriceBlock.astro';
-import { modeOf, sitePub, treatmentsPub, serviceGroups, bookingRules, waLinkFor } from '../../lib/pub';
+import HairLength from '../../components/treat/HairLength.astro';
+import PriceSections from '../../components/treat/PriceSections.astro';
+import NotSure from '../../components/treat/NotSure.astro';
+import CancelNote from '../../components/treat/CancelNote.astro';
+import { modeOf, sitePub, serviceGroups, bookingRules } from '../../lib/pub';
 import { getContent } from '../../lib/content';
+import { renderRichText } from '../../lib/richtext';
 
 const mode = modeOf(Astro);
 const page = getContent<any>('page:treatments', mode);
+if (!page) Astro.response.status = 404;
 const site = sitePub(mode);
-const rows = treatmentsPub(mode);
 const groups = serviceGroups(mode);
 const rules = bookingRules(mode);
-
-const sections: { id: string; label: string; heading: string; lede?: string; groups: any[] }[] = [
-  { id: 'haircuts', label: 'Haircuts', heading: 'Haircuts', lede: 'Great hair is about the right shape, movement and attention to detail. Whether you love long layers, natural curls or a fresh new cut, every hairstyle is created to suit you, your hair and your personality.', groups: groups.filter((g: any) => g.category === 'Haircuts') },
-  { id: 'styling', label: 'Styling', heading: 'Styling', lede: 'A Signature Blow-Dry is a bit more than just a blow-dry: a polished finish with extra attention to shape, movement, shine and lasting style.', groups: groups.filter((g: any) => g.category === 'Styling') },
-  { id: 'colour', label: 'Colour', heading: 'Colour', lede: 'Permanent colour gives lasting change and grey coverage. Semi-permanent colour adds tone and depth, and a toner makes the softest adjustment; neither makes hair lighter. First colour visits start with a free 15-minute consultation.', groups: groups.filter((g: any) => g.category === 'Colour') },
-  { id: 'highlights', label: 'Highlights', heading: 'Highlights', lede: 'Carefully placed lighter sections and dimension, with a finishing toner included in every price and every reserved appointment.', groups: groups.filter((g: any) => g.category === 'Highlights') },
-  { id: 'hair-care', label: 'Hair Care & Recovery', heading: 'Hair Care and Recovery', lede: 'A personalised recovery programme supports dry, brittle, stressed or damaged hair with a plan suited to its condition, adjusted over successive appointments as the hair responds. Existing split ends can only be removed by trimming.', groups: groups.filter((g: any) => g.category === 'Hair Care') },
-  { id: 'superloop-section', label: 'Superloop', heading: 'Superloop', lede: 'More volume, or help making a crown fall beautifully again.', groups: groups.filter((g: any) => g.category === 'Superloop') },
-  { id: 'massage', label: 'Head Massage', heading: 'Head Massage', groups: groups.filter((g: any) => g.category === 'Massage') },
-  { id: 'coaching-section', label: 'Cut & Coach', heading: 'Cut & Coach', lede: 'Ordinary listening and personal attention remain part of every appointment. Cut & Coach is different: an actual coaching session with your question at the centre, woven through your treatment and always explicitly booked. The Cut & Coach page tells the whole story.', groups: groups.filter((g: any) => g.category === 'Cut & Coach') },
-].filter((s) => s.groups.length > 0);
+const sections = page?.priceSections ?? [];
 ---
 
-<Base title={page.seo.title} description={page.seo.description} editId="page:treatments">
-  <PageHead
-    eyebrow={page.eyebrow}
-    title={page.heading}
-    lede={page.lede}
-    crumbs={[{ label: 'Home', href: '/' }, { label: 'Treatments' }]}
-  >
-    <nav class="jump-nav" aria-label="Treatment categories">
-      {sections.map((s) => <a href={`#${s.id}`}>{s.label}</a>)}
-      <a href="#on-location">Salon Party</a>
-    </nav>
-  </PageHead>
+{page && (
+  <Base title={page.seo.title} description={page.seo.description} editId="page:treatments">
+    <div class="tp">
+      <div class="wrap tp-main is-index">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <ol><li><a href="/">Home</a></li><li><span aria-current="page">Treatments</span></li></ol>
+        </nav>
+        <p class="tp-eyebrow">{page.eyebrow}</p>
+        <h1>{page.heading}</h1>
+        {page.lede && <p class="tp-intro">{page.lede}</p>}
 
-  <div class="wrap section">
-    <section aria-labelledby="explore-heading" class="section" style="padding-top: 0;">
-      <h2 id="explore-heading" class="sr-only">Treatment pages</h2>
-      <TreatmentExplorer rows={rows} idPrefix="cat" />
-    </section>
+        <nav class="tp-pills" aria-label="Treatments">
+          {sections.map((s: any) => <a href={`#${s.id}`}>{s.pill ?? s.heading}</a>)}
+        </nav>
 
-    {rules?.hairLengths && (
-      <div class="note-box" style="max-width: 62ch;">
-        <h4>Hair length, in plain words</h4>
-        {rules.hairLengths.map((l: any) => (
-          <p style="margin-bottom: 6px;"><strong>{l.name}:</strong> {l.def}</p>
-        ))}
+        <HairLength lengths={rules?.hairLengths ?? []} />
+
+        <PriceSections sections={sections} groups={groups} />
+
+        {page.onLocation && (
+          <div class="tp-after" set:html={renderRichText(page.onLocation)} />
+        )}
+
+        <NotSure site={site} />
+        <CancelNote text={rules?.cancellationPolicy} />
       </div>
-    )}
-
-    {sections.map((s) => {
-      /* Show the shared price condition once per section, under its last
-         applicable group, instead of repeating it after every table. */
-      const flags = s.groups.map((g: any) => Boolean(g.globalCondition ?? g.showGlobalCondition));
-      const lastCond = flags.lastIndexOf(true);
-      return (
-        <section id={s.id} aria-labelledby={`${s.id}-h`} class="section">
-          <h2 id={`${s.id}-h`}>{s.heading}</h2>
-          {s.lede && <p class="lede" style="margin-bottom: 8px;">{s.lede}</p>}
-          {s.groups.map((g: any, i: number) => (
-            <PriceBlock group={g} conditionText={i === lastCond ? rules?.globalPriceCondition : undefined} />
-          ))}
-        </section>
-      );
-    })}
-
-    <section id="on-location" aria-labelledby="onloc-h" class="section">
-      <h2 id="onloc-h">On location</h2>
-      <p class="lede">
-        Salon parties at your home or at Maison Coiffure, workshops at your place with 4-6 guests,
-        and gentle care for care-home residents all work by quote enquiry: tell us about your group
-        and location, and we will prepare a personal proposal.
-      </p>
-      <div class="jump-nav">
-        <a href="/treatments/salon-party">Salon Party</a>
-        <a href="/workshops">Workshops</a>
-        <a href="/for-businesses/care-homes">Care Homes</a>
-      </div>
-    </section>
-
-    <div class="note-box" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;">
-      <p style="margin: 0; max-width: 48ch;"><strong>Not sure what to book?</strong> Whether you're new or just need some help choosing the right treatment, feel free to contact Maison Coiffure via WhatsApp; we are happy to guide you.</p>
-      <a class="btn btn-primary" href={waLinkFor(site, 'Hello Maison Coiffure, I would like some advice about which treatment to book.')} rel="noopener">WhatsApp for advice</a>
     </div>
-  </div>
-</Base>
+  </Base>
+)}

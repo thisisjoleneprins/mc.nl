@@ -1,0 +1,63 @@
+---
+/**
+ * Cal.com inline booking embed (official snippet: Cal.com dashboard → event
+ * type or profile → Embed → Inline), light theme, brand colour #914827,
+ * month view. Used on /book and /contact so both always behave the same.
+ * Visitors without JavaScript get a plain link to the Cal.com page.
+ *
+ * The link comes from Studio → Business details (calLink, default
+ * "maisoncoiffure" = https://cal.com/maisoncoiffure). The booking types and
+ * their durations are managed in Cal.com itself.
+ */
+interface Props {
+  calLink?: string;
+  id?: string;
+}
+const { calLink = 'maisoncoiffure', id = 'mc-cal-inline' } = Astro.props;
+const link = String(calLink).replace(/^https?:\/\/(app\.)?cal\.com\//, '').replace(/^\/+|\/+$/g, '');
+const url = `https://cal.com/${link}`;
+const ns = 'mc';
+---
+
+<div class="cal-embed" id={id} data-cal-link={link}>
+  <noscript>
+    <p class="cal-fallback">
+      Book online at <a href={url} rel="noopener">{url.replace('https://', '')}</a>.
+    </p>
+  </noscript>
+</div>
+<p class="cal-fallback-link" style="margin: 10px 0 0; font-size: 0.8125rem; color: #7e6c61;">
+  Calendar not showing? <a href={url} rel="noopener">Open the booking page on Cal.com</a>.
+</p>
+
+<script is:inline define:vars={{ link, id, ns }}>
+  (function (C, A, L) {
+    let p = function (a, ar) { a.q.push(ar); };
+    let d = C.document;
+    C.Cal = C.Cal || function () {
+      let cal = C.Cal; let ar = arguments;
+      if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; d.head.appendChild(d.createElement('script')).src = A; cal.loaded = true; }
+      if (ar[0] === L) {
+        const api = function () { p(api, arguments); };
+        const namespace = ar[1];
+        api.q = api.q || [];
+        if (typeof namespace === 'string') { cal.ns[namespace] = cal.ns[namespace] || api; p(cal.ns[namespace], ar); p(cal, ['initNamespace', namespace]); }
+        else p(cal, ar);
+        return;
+      }
+      p(cal, ar);
+    };
+  })(window, 'https://app.cal.com/embed/embed.js', 'init');
+  Cal('init', ns, { origin: 'https://app.cal.com' });
+  Cal.ns[ns]('inline', {
+    elementOrSelector: '#' + id,
+    config: { layout: 'month_view', theme: 'light', useSlotsViewOnSmallScreen: 'true' },
+    calLink: link,
+  });
+  Cal.ns[ns]('ui', {
+    theme: 'light',
+    cssVarsPerTheme: { light: { 'cal-brand': '#914827' } },
+    hideEventTypeDetails: false,
+    layout: 'month_view',
+  });
+</script>

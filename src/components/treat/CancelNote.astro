@@ -1,0 +1,9 @@
+---
+/** Cancellation policy in small text (Studio → Booking rules). */
+interface Props {
+  text?: string;
+}
+const { text } = Astro.props;
+---
+
+{text && <p class="tp-cancel">{text}</p>}

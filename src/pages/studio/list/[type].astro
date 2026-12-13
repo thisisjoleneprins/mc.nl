@@ -17,22 +17,22 @@ if (Astro.request.method === 'POST') {
     let id = '';
     if (type === 'page') {
       id = `page:custom-${slugBase}`;
-      createRecord(id, 'page', title, {
+      await createRecord(id, 'page', title, {
         slug: slugBase, template: 'standard', eyebrow: '', heading: title, lede: '',
         seo: { title, description: '' },
         sections: [{ id: randomUUID().slice(0, 8), type: 'richtext', visible: true, text: '' }],
       }, user.name);
     } else if (type === 'blogpost') {
       id = `blogpost:${slugBase}`;
-      createRecord(id, 'blogpost', title, {
+      await createRecord(id, 'blogpost', title, {
         slug: slugBase, title, summary: '', body: '', author: '', category: '', publishedDate: new Date().toISOString().slice(0, 10), media: '',
       }, user.name);
     } else if (type === 'brand') {
       id = `brand:${slugBase}`;
-      createRecord(id, 'brand', title, { name: title, order: listRecords('brand').length, visible: false, confirmed: false, url: '', note: '' }, user.name);
+      await createRecord(id, 'brand', title, { name: title, order: listRecords('brand').length, visible: false, confirmed: false, url: '', note: '' }, user.name);
     } else if (type === 'stylist') {
       id = `stylist:${slugBase}`;
-      createRecord(id, 'stylist', title, {
+      await createRecord(id, 'stylist', title, {
         slug: slugBase, displayName: title, role: '', portrait: '', intro: '', story: '', specialties: [], active: false, order: listRecords('stylist').length, bookingHref: '/book',
       }, user.name);
     }

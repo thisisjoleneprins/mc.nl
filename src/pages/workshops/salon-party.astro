@@ -1,0 +1,16 @@
+---
+/** Salon Party, under Workshops since the 10 Dec 2026 briefing (was
+ *  /treatments/salon-party, which now redirects here). */
+import ClassicTreatment from '../../components/ClassicTreatment.astro';
+import { modeOf, treatmentsPub } from '../../lib/pub';
+
+const mode = modeOf(Astro);
+const t = treatmentsPub(mode).find((x: any) => x.slug === 'salon-party');
+if (!t) return Astro.redirect('/workshops', 302);
+---
+
+<ClassicTreatment
+  t={t}
+  mode={mode}
+  crumbs={[{ label: 'Home', href: '/' }, { label: 'Workshops', href: '/workshops' }, { label: t.title }]}
+/>

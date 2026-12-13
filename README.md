@@ -13,11 +13,14 @@ still needed, and every open content item awaiting the owner.
 npm install        # first time on a new machine: delete node_modules first if it was
                    # installed on a different operating system
 npm run dev        # development server on http://localhost:4321
-npm run build      # production build
-npm start          # run the production server (uses PORT / HOST if set)
+npm run build      # production build (Vercel adapter)
+npm run db:migrate # apply the database schema (also applied automatically on start)
+npm run db:smoke   # read-only check of a running site against its database
 ```
 
-Node 20+ recommended.
+Node 22+ required. The site needs `DATABASE_URL` (Neon Postgres, pooled connection string):
+`neon env pull` writes it to `.env.local` for local work; on Vercel it is a project environment
+variable. First-time setup and the full proof run: `bash scripts/neon-setup.sh` (on a Mac).
 
 ## Accessing Studio
 
@@ -37,22 +40,24 @@ first and warns about photos whose client permission is unconfirmed.
 
 | Piece | Where |
 | --- | --- |
-| Content database (records + revisions + media registry + events) | `data/mc.db` (SQLite, created and seeded on first run from `src/lib/seed.ts`) |
-| Uploaded media (originals + web derivatives) | `data/media/` |
+| Content database (records + revisions + media registry + events + accounts) | Neon Postgres project `mute-fire-85376091`, branch `production` (schema `src/lib/schema.ts`, seeded on first start from `src/lib/seed.ts`); driver `pg` + Vercel `attachDatabasePool`, see `src/lib/db.ts` |
+| Uploaded media (originals + web derivatives) | `media_files` table in the same database, served at `/media/…` |
 | Studio | `src/pages/studio/`, engine in `src/lib/studio.ts`, auth in `src/lib/auth.ts` |
 | Public pages (server-rendered from published content) | `src/pages/`, read helpers in `src/lib/pub.ts` |
 | Assistant export (published content only, bearer token) | `GET /api/assistant/content/v1`, token in Studio → Settings |
 | Dynamic sitemap from publication state | `/sitemap.xml` |
 | Motion/interaction controller | `public/scripts/motion.js` |
 | Archive-derived web images | `public/images/` (originals in the preserved archive stay untouched) |
-| Acceptance tests | `verify.mjs` (public site, 39 checks), `studio-verify.mjs` (Studio + AI-readiness, 44 checks) — run each with `node <file>` after a build |
+| Acceptance tests | `verify.mjs` (public site), `studio-verify.mjs` (Studio + AI-readiness, needs a FRESH database), `scripts/db/persist-check.mjs` (write → restart → read), `scripts/db/smoke.mjs` (read-only, safe on production) |
 
-**Backups:** the whole content state is the `data/` folder (plus a JSON export under Studio →
-Settings). Copy it daily once hosted, keep ≥30 days; restore = put the folder back and restart.
+**Backups:** everything lives in the Neon database, which has point-in-time restore (restore
+window per the Neon plan) from the Neon console; Studio → Settings also offers a JSON export.
 
-**Deployment note:** the site is a plain Node server (`npm start`) — any Node host or a small VPS
-works. SQLite is the vendor-neutral default store; moving to Postgres or a hosted CMS later is a
-data-layer swap, the content model already matches. No hosting vendor has been selected or approved.
+**Deployment:** Vercel (`@astrojs/vercel`). Environment variables: `DATABASE_URL` (Production =
+Neon `production` branch; Preview = Neon `preview` branch so staging never edits the live site)
+and `STUDIO_SETUP_CODE` (required on Vercel to create the first owner account).
+Hosted uploads are limited to ~4.5 MB per request; Studio scales larger photos down in the browser
+before uploading.
 
 ## Deliberate behaviour
 

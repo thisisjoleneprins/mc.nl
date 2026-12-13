@@ -1,0 +1,12 @@
+---
+/** Cut & Coach, its own page in the main menu since the 10 Dec 2026
+ *  briefing (was /treatments/cut-coach, which now redirects here). */
+import ClassicTreatment from '../components/ClassicTreatment.astro';
+import { modeOf, treatmentsPub } from '../lib/pub';
+
+const mode = modeOf(Astro);
+const t = treatmentsPub(mode).find((x: any) => x.slug === 'cut-coach');
+if (!t) return Astro.redirect('/treatments', 302);
+---
+
+<ClassicTreatment t={t} mode={mode} crumbs={[{ label: 'Home', href: '/' }, { label: t.title }]} />

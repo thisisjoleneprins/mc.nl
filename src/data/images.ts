@@ -217,6 +217,22 @@ export const images = {
     w: 3200, h: 4948, widths: [480, 800, 1200, 1800, 2400],
     source: 'Website pages/02. About/Philosophy MC/NEW/IMG_3239.jpeg (portrait crop)',
   },
+  /** New homepage hero (10 Dec 2026 briefing): the full original portrait
+   *  (designs folder images/hero-portrait-original.jpg), shown a little more
+   *  zoomed out than the earlier crop: the landscape crop keeps the whole
+   *  head and hair in frame; the portrait version is the full photograph. */
+  heroOriginalWide: {
+    slug: 'hero-original-wide',
+    alt: 'A client with long, glossy brown layered hair, looking back over her shoulder.',
+    w: 3360, h: 2100, widths: [480, 800, 1200, 1800, 2400],
+    source: 'maison-coiffure-designs/images/hero-portrait-original.jpg (landscape crop)',
+  },
+  heroOriginalTall: {
+    slug: 'hero-original-tall',
+    alt: 'A client with long, glossy brown layered hair, looking back over her shoulder.',
+    w: 3598, h: 4781, widths: [480, 800, 1200, 1800, 2400],
+    source: 'maison-coiffure-designs/images/hero-portrait-original.jpg (full portrait)',
+  },
   workAfterBrown: {
     slug: 'work-after-brown',
     alt: 'The same hair after its cut: soft layers, shape and shine.',

@@ -31,7 +31,6 @@ const rows = treatmentsPub(mode);
 
 const g = (id: string) => groups.find((x: any) => x.id === id);
 const haircuts = g('haircuts');
-const curly = g('curly-haircuts');
 const toner = g('toner');
 const semi = g('semi-permanent-colour');
 const perm = g('permanent-colour');
@@ -42,17 +41,17 @@ const finder = [
     id: 'haircut',
     q: 'I want a haircut',
     results: [
-      { label: `Haircut — €${haircuts?.options?.[0]?.amount} at every length (teen haircuts €30)`, href: '/treatments/haircuts', book: 'Haircuts: Haircut, medium-length hair' },
-      { label: `Curly haircut — €${curly?.options?.[0]?.amount}, cut dry`, href: '/treatments/curls', book: 'Curly haircuts: Curly haircut, medium-length hair' },
+      { label: `Haircut — €${haircuts?.options?.[0]?.amount} at every length (student haircut €${haircuts?.options?.[1]?.amount}, teen haircut €${haircuts?.options?.[2]?.amount})`, href: '/treatments/haircuts', book: 'Haircuts: Haircut' },
+      { label: 'Curly cuts are a specialist skill here, at the regular haircut price', href: '/treatments/curls', book: 'Haircuts: Haircut' },
     ],
-    note: 'Not sure about your length tier? Choose any haircut and we agree the details together.',
+    note: 'Haircuts are for ages 12 and up.',
   },
   {
     id: 'curls',
     q: 'I want help with my curls',
     results: [
-      { label: `Curly haircut — €${curly?.options?.[0]?.amount}, includes curl consultation, dry cut, wash, curl care and styling`, href: '/treatments/curls', book: 'Curly haircuts: Curly haircut, medium-length hair' },
-      { label: `Curl treatment — from €${g('curl-treatment')?.options?.[0]?.amount}, nourishes and defines without a cut`, href: '/treatments/curls', book: 'Curl Treatment, Medium-length hair' },
+      { label: `Curly haircut — €${haircuts?.options?.[0]?.amount}, the regular haircut price, cut dry curl by curl`, href: '/treatments/curls', book: 'Haircuts: Haircut' },
+      { label: `Curl treatment — from €${g('curl-treatment')?.options?.[0]?.amountShort}, nourishes and defines without a cut`, href: '/treatments/curls', book: 'Curl Treatment: Curl treatment' },
     ],
     note: 'The cut and the treatment are separate services, so you can choose what your hair needs.',
   },
@@ -60,8 +59,8 @@ const finder = [
     id: 'colour',
     q: 'I want colour or highlights',
     results: [
-      { label: `First colour or highlights visit: free 15-minute consultation (€0) — required before your first treatment`, href: '/treatments/colouring', book: 'Colour and Highlight Consultation' },
-      { label: `Returning clients: toner from €${toner?.options?.[0]?.amount}, semi-permanent from €${semi?.options?.[1]?.amount}, permanent from €${perm?.options?.[0]?.amount}, highlights from €${g('cap-highlights')?.options?.[0]?.amount}`, href: '/treatments/colouring', book: '' },
+      { label: `First colour or highlights visit: free 15-minute consultation — required before your first treatment`, href: '/treatments/colouring', book: 'Colour and Highlight Consultation' },
+      { label: `Returning clients: toner from €${toner?.options?.[0]?.amountShort}, semi-permanent from €${semi?.options?.[1]?.amountShort}, permanent from €${perm?.options?.[0]?.amount}, highlights from €${g('cap-highlights')?.options?.[0]?.amountShort}`, href: '/treatments/colouring', book: '' },
     ],
     note: 'The consultation makes sure the right timing, techniques and tones are prepared for your hair.',
   },
@@ -235,8 +234,8 @@ const jsonLd = {
             "Whether in a boardroom, between cultures or in my chair, I keep ending up in the same
             place: next to people in the middle of a change."
           </p>
-          <a class="arrow-link" href="/about/hairstylists">
-            About the Hairstylist
+          <a class="arrow-link" href="/about/me">
+            About me
             <svg class="arrow" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" fill="none"><path d="M1 6h15M11.5 1.5 16.5 6l-5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
         </div>
@@ -255,12 +254,12 @@ const jsonLd = {
         <a href="/about/philosophy">Read the MC Philosophy</a>.
       </p>
       <div class="alt-extras">
-        <a class="alt-extra" href="/treatments/cut-coach">
+        <a class="alt-extra" href="/cut-coach">
           <h3>Cut &amp; Coach</h3>
-          <p>{cutCoach?.lede ?? 'A real coaching session, in a place you might not expect.'} The first introduction is free.</p>
+          <p>{cutCoach?.lede ?? 'A real coaching session, in a place you might not expect.'} The intake is free.</p>
           <span class="arrow-link">Discover Cut &amp; Coach</span>
         </a>
-        <a class="alt-extra" href="/treatments/salon-party">
+        <a class="alt-extra" href="/workshops/salon-party">
           <h3>Salon Party</h3>
           <p>A relaxed salon experience with the people you like most, at your home or at Maison Coiffure.</p>
           <span class="arrow-link">About the Salon Party</span>
