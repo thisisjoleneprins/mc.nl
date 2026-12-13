@@ -138,7 +138,10 @@ export const signatureBlowDry: ServiceGroup = {
     'Every appointment already ends with a quick blow-dry. The Signature Blow-Dry is a bit more: a personalised wash and styling with extra attention to shape, movement, shine and lasting style. Curls are welcome too: they are dried and styled with care.',
   headLabel: 'Service',
   options: [
-    { name: 'Signature Blow-Dry', copy: 'Washed and styled with volume, smoothness or movement', priceType: 'fixed', duration: '45 min', byLength: true, amountShort: 25, amountMedium: 30, amountLong: 35 },
+    /* 13 Dec 2026 (Jolene): €25/€30/€35 are the prices when added to a
+       haircut; a Signature Blow-Dry on its own is €15 more. */
+    { name: 'Signature Blow-Dry', copy: 'On its own: washed and styled with volume, smoothness or movement', priceType: 'fixed', duration: '45 min', byLength: true, amountShort: 40, amountMedium: 45, amountLong: 50 },
+    { name: 'Signature Blow-Dry with a haircut', copy: 'Instead of the quick blow-dry', priceType: 'fixed', duration: '+ 15 min', byLength: true, amountShort: 25, amountMedium: 30, amountLong: 35 },
   ],
   notes: ['Added to a haircut, a Signature Blow-Dry takes about 15 minutes longer than the quick blow-dry.'],
 };

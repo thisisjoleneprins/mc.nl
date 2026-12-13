@@ -983,6 +983,9 @@ details.read-more > div { padding: 0 18px 16px; }
 .tp-book-head { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: baseline; justify-content: space-between; margin: 0 0 20px; }
 .tp-book-head h2 { margin: 0; font-size: 2rem; color: var(--primary); }
 .tp-book-head p { margin: 0; color: var(--text-2); font-size: 0.9375rem; }
+.tp-wa-book { background: #fff; border: 1px solid var(--rule); border-radius: 16px; padding: 28px; display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: center; justify-content: space-between; }
+.tp-wa-book p { margin: 0; max-width: 56ch; color: var(--text-2); }
+.tp-wa-book .tp-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .cal-embed { background: #fff; border: 1px solid var(--rule); border-radius: 16px; min-height: 420px; overflow: hidden; }
 .cal-embed .cal-fallback { padding: 32px; color: var(--text-2); }
 .tp-contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 32px 48px; margin: 64px 0 0; }

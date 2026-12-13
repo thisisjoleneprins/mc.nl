@@ -17,6 +17,7 @@ const page = getContent<any>('page:contact', mode);
 if (!page) Astro.response.status = 404;
 const site = sitePub(mode);
 const email = site.emailGeneral ?? site.email;
+const useCal = site.bookingMode === 'cal';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -50,7 +51,17 @@ const jsonLd = {
             <h2 id="book-h">Book an appointment</h2>
             <p>Monday to Saturday · by appointment only</p>
           </div>
-          <CalEmbed calLink={site.calLink ?? 'maisoncoiffure'} id="contact-cal" />
+          {useCal ? (
+            <CalEmbed calLink={site.calLink ?? 'maisoncoiffure'} id="contact-cal" />
+          ) : (
+            <div class="tp-wa-book">
+              <p>Send your preferred treatment, hair length and days via WhatsApp, or use the request form. We reply personally to confirm your appointment.</p>
+              <div class="tp-actions">
+                <a class="btn btn-primary" href={waLinkFor(site, 'Hello Maison Coiffure, I would like to book an appointment.')} rel="noopener">Book via WhatsApp</a>
+                <a class="btn btn-quiet" href="/book">Request form</a>
+              </div>
+            </div>
+          )}
           <div class="tp-notes2">
             <p><strong>First colour, highlight or lowlight visit?</strong>{' '}Book the free 15-minute consultation first.</p>
             <p><strong>Not sure what to book?</strong>{' '}<a href={waLinkFor(site, 'Hello Maison Coiffure, I am not sure what to book.')} rel="noopener">Send a WhatsApp</a> and I will help you choose.</p>

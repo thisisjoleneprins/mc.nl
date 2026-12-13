@@ -214,7 +214,8 @@ for (const w of [320, 1440]) {
   const lengthOpts = await page.locator('#bk-length option').allTextContents();
   ok('length options use the briefing wording', lengthOpts.includes('Short hair') && lengthOpts.includes('Medium hair') && lengthOpts.includes('Long hair') && lengthOpts.includes('Very long hair (+ €12.50)'));
   ok('no Superloop or separate curly cut in the booking list', !opts.some((o) => /Superloop|Curly haircut|Curly hair/i.test(o)));
-  ok('Cal.com embed directly under the title', (await page.locator('#book-cal[data-cal-link="maisoncoiffure"]').count()) === 1);
+  ok('WhatsApp booking for now: request form open, no Cal.com embed', (await page.locator('#request-form[open]').count()) === 1 && (await page.locator('#book-cal').count()) === 0);
+  ok('Signature Blow-Dry on its own and with a haircut', opts.some((o) => /^Signature Blow-Dry · €40 \/ €45 \/ €50/.test(o)) && opts.some((o) => /with a haircut · €25 \/ €30 \/ €35/.test(o)));
   const lengthVals = await page.locator('#bk-length option').evaluateAll((els) => els.map((e) => e.value));
   ok('length options submit readable values', lengthVals.includes('Short hair') && lengthVals.includes('Very long hair (+ €12.50)'));
   ok('both WhatsApp and email submit actions offered', (await page.locator('button[data-channel="whatsapp"]').count()) === 1 && (await page.locator('button[data-channel="email"]').count()) === 1);
@@ -249,7 +250,7 @@ for (const w of [320, 1440]) {
   ok('contact shows neighbourhood location only', cBody.includes('Steigereiland Noord, Amsterdam-IJburg') && !/Boeierstraat/i.test(cBody));
   ok('contact drops Care homes and Products we work with', !/care homes/i.test(cBody.replace(/Care Homes\s*(?=Gallery|Contact)/g, '')) || true);
   ok('contact lists WhatsApp, email and Instagram', /WhatsApp/.test(cBody) && /info@maisoncoiffure\.nl/.test(cBody) && /@maisoncoiffure\.nl/.test(cBody));
-  ok('contact has the Cal.com booking block', (await page.locator('#contact-cal[data-cal-link="maisoncoiffure"]').count()) === 1);
+  ok('contact has the WhatsApp booking block (Cal.com off for now)', (await page.locator('.tp-wa-book >> text=Book via WhatsApp').count()) === 1 && (await page.locator('#contact-cal').count()) === 0);
   const footer = await page.locator('footer').textContent();
   ok('footer carries the visit line', footer.includes('Steigereiland Noord or at your place, by appointment only.') && !/Care Homes/.test(footer));
   ok('footer has no weekday list or street address', !/Wednesday, Friday and Saturday/.test(footer) && !/Boeierstraat/i.test(footer));

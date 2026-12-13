@@ -69,7 +69,7 @@ const ctaHref = t.enquiry ? '#enquire' : t.ctaHref ?? wa;
         )}
         <div class="note-box" style="margin-top: 20px;">
           <h4>Ready when you are</h4>
-          <p>{site.availability}. {t.sidebarText ?? 'Book online or send a WhatsApp.'}</p>
+          <p>{site.availability}. {t.sidebarText ?? (site.bookingMode === 'cal' ? 'Book online or send a WhatsApp.' : 'Booking works simply via WhatsApp; we confirm the details together.')}</p>
           <p style="margin-top: 12px;">
             <a class="btn btn-primary" href={ctaHref} rel="noopener">{t.ctaLabel}</a>
           </p>

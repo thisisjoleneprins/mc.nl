@@ -36,6 +36,9 @@ export const site = {
   onLocationArea: 'Amsterdam, Amstelveen and Diemen',
   url: 'https://maisoncoiffure.nl',
   calLink: 'maisoncoiffure', // Cal.com booking page: https://cal.com/maisoncoiffure
+  /* 13 Dec 2026 (Jolene): book via WhatsApp for now; switch to 'cal' in
+     Studio → Business details once the Cal.com booking types are set up. */
+  bookingMode: 'whatsapp' as 'whatsapp' | 'cal',
   brands: ['Kérastase', 'Balmain', "L'Oréal", 'Milkshake', 'Lush', 'Moroccanoil', 'O-Way'],
 };
 

@@ -44,6 +44,7 @@ const nameOf = (g: any, o: any) =>
   g.headLabel && !['Service', 'Treatment'].includes(g.headLabel)
     ? `${g.title}, ${o.name.charAt(0).toLowerCase()}${o.name.slice(1)}`
     : o.name;
+const useCal = site.bookingMode === 'cal';
 const line = (g: any, o: any) => [nameOf(g, o), priceSummary(o), o.bookSuffix].filter(Boolean).join(' · ');
 const emailTo = site.email ?? site.emailGeneral;
 const waQuestion = waLinkFor(site, 'Hello Maison Coiffure, I have a question about booking.');
@@ -54,19 +55,22 @@ const waQuestion = waLinkFor(site, 'Hello Maison Coiffure, I have a question abo
     <PageHead
       eyebrow={page.eyebrow}
       title={page.heading}
-      lede={page.lede}
+      lede={useCal ? page.lede : (page.whatsappLede ?? 'Send your request via WhatsApp or email and we agree the time together. Your request becomes an appointment once we confirm it.')}
       crumbs={[{ label: 'Home', href: '/' }, { label: 'Book an appointment' }]}
     />
 
     <div class="wrap section tp" style="padding-top: 24px;">
-      <CalEmbed calLink={site.calLink ?? 'maisoncoiffure'} id="book-cal" />
-      <p style="margin: 18px 0 0; font-size: 1.0625rem;">
+      {useCal && <CalEmbed calLink={site.calLink ?? 'maisoncoiffure'} id="book-cal" />}
+      <p style={`margin: ${useCal ? '18px 0 0' : '0 0 32px'}; font-size: 1.0625rem;`}>
         {page.afterEmbed ?? 'First colour or highlight visit, or a question?'}
         {' '}<a href={waQuestion} rel="noopener"><strong>Send a WhatsApp.</strong></a>
       </p>
 
-      <details class="read-more" id="request-form" style="margin-top: 40px;">
-        <summary>Prefer to send a request by WhatsApp or email?</summary>
+      {/* With Cal.com on, the request form is a collapsed fallback; with
+          WhatsApp booking (the setting in Studio → Business details) it is
+          the booking form itself. */}
+      <details class="read-more" id="request-form" style={useCal ? 'margin-top: 40px;' : ''} open={!useCal}>
+        <summary style={useCal ? '' : 'display: none;'}>Prefer to send a request by WhatsApp or email?</summary>
         <div class="split" style="align-items: start; margin-top: 24px;">
           <form
             data-wa-form

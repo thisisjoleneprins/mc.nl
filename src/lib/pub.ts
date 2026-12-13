@@ -16,6 +16,7 @@ export interface SiteSettings {
   email: string; emailGeneral: string; instagram: string; instagramHandle: string;
   availability: string; bookingDays: string; walkIns: string; onLocationArea: string; url: string;
   calLink?: string; // Cal.com booking page, e.g. "maisoncoiffure"
+  bookingMode?: 'whatsapp' | 'cal'; // how /book and /contact take bookings
 }
 
 export function sitePub(mode: Mode): SiteSettings {

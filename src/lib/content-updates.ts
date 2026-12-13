@@ -58,7 +58,7 @@ const REPLACE = [
 
 /** Settings records: only these keys are set; everything else is kept. */
 const MERGE: Record<string, string[]> = {
-  'settings:site': ['footerVisitLine', 'bookingDays', 'calLink'],
+  'settings:site': ['footerVisitLine', 'bookingDays', 'calLink', 'bookingMode'],
   'settings:nav': ['items'],
   'settings:booking': ['hairLengths', 'globalPriceCondition', 'cancellationPolicy'],
 };

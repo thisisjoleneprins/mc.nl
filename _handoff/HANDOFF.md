@@ -323,3 +323,10 @@ in `maison-coiffure-designs/` (treatments, five treatment pages, contact, new he
 Still for Jolene: add the booking types in Cal.com (haircut, student, teen, Signature Blow-Dry,
 colour consultation, colour, highlights, hair care, head massage, Cut & Coach, coaching session,
 intake) with the times from /treatments, and set the same 12-hour cancellation rule there.
+
+### Jolene's answers, 13 December 2026
+- WellaPlex times: the briefing is right (1 h / 1 h / 1 h 15). Shinefinity: not named (she sometimes uses another brand).
+- Signature Blow-Dry: €25 / €30 / €35 is the price **added to a haircut**; on its own it is €15 more (€40 / €45 / €50). Both rows are on the site and in /book.
+- Payment: after the treatment; nothing needed on the website.
+- Booking: **WhatsApp for now** while she sets up Cal.com. Studio → Business details → "How visitors book" switches /book and Contact between the request form (`whatsapp`, current) and the Cal.com calendar (`cal`).
+- Price list: Superloop, Care Homes, the "cannot make hair lighter" lines and the old Cut & Coach prices removed; updated HTML/PDF delivered separately.

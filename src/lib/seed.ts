@@ -145,7 +145,7 @@ function collectSeed(): void {
     instagram: site.instagram, instagramHandle: site.instagramHandle,
     availability: site.availability, bookingDays: site.bookingDays,
     walkIns: site.walkIns, onLocationArea: site.onLocationArea,
-    url: site.url, calLink: site.calLink,
+    url: site.url, calLink: site.calLink, bookingMode: site.bookingMode,
   });
   seedRecord('settings:nav', 'settings', 'Menus & footer', {
     items: nav,
@@ -228,7 +228,7 @@ function collectSeed(): void {
   /* Treatment pages, new design (10 Dec 2026 briefing + design canvas). */
   t('haircuts', {
     title: 'Haircuts', metaTitle: 'Haircuts and Signature Blow-Dry',
-    seoDescription: 'Haircuts at Maison Coiffure: €35 at every length, student haircut €30, teen haircut €25, including consultation, wash and quick blow-dry. Curly cuts at the same price. Signature Blow-Dry from €25.',
+    seoDescription: 'Haircuts at Maison Coiffure: €35 at every length, student haircut €30, teen haircut €25, including consultation, wash and quick blow-dry. Curly cuts at the same price. Signature Blow-Dry from €40, or from €25 with a haircut.',
     eyebrow: 'Treatments',
     lede: 'Great hair is about the right shape, movement and attention to detail.',
     media: 'ladies-blowdry',

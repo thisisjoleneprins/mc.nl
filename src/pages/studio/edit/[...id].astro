@@ -242,6 +242,11 @@ const groupOptions = listRecords('service-group').map((g) => ({ value: (g.draft 
             <Field path="availability" label="Public availability" value={d.availability} help='Public copy shows no weekday list, just "By appointment only".' />
           </div>
           <Field path="bookingDays" label="Booking-day hint" value={d.bookingDays} help="The real scheduling constraint, shown only in the booking form's date hint." />
+          <Field path="bookingMode" label="How visitors book" value={d.bookingMode ?? 'whatsapp'} widget="select" options={[
+            { value: 'whatsapp', label: 'WhatsApp / email request form (for now)' },
+            { value: 'cal', label: 'Cal.com online booking (once the booking types are set up)' },
+          ]} help="Switches /book and the Contact page between the request form and the Cal.com calendar." />
+          <Field path="calLink" label="Cal.com page" value={d.calLink ?? 'maisoncoiffure'} help="The part after cal.com/, e.g. maisoncoiffure." />
           <Field path="walkIns" label="Walk-ins note" value={d.walkIns} />
           <Field path="onLocationArea" label="On-location area" value={d.onLocationArea} />
         </div>
