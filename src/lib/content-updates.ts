@@ -23,7 +23,8 @@ import { homeIntroCoachCta } from '../data/site';
 
 const UPDATE_LOCK = 72_431_002;
 const HOMEPAGE_UPDATE = '2026-12-15-homepage';
-const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE] as const;
+const CUT_COACH_PHOTO_UPDATE = '2026-12-15-cut-coach-photo';
+const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE] as const;
 const EDITOR = 'content update 11 Dec 2026';
 
 /** Records replaced wholesale by the seed version. */
@@ -271,6 +272,15 @@ export async function applyContentUpdates(): Promise<boolean> {
     if (!done.has(`update:${HOMEPAGE_UPDATE}`)) {
       await applyHomepageFeedback(client);
       await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${HOMEPAGE_UPDATE}`, `applied ${now()}`]);
+      changed = true;
+    }
+    if (!done.has(`update:${CUT_COACH_PHOTO_UPDATE}`)) {
+      const { slug, w, h, widths, source } = images.cutCoachChair;
+      await client.query(
+        "UPDATE media SET w = $1, h = $2, widths = $3, origin = $4 WHERE id = $5 AND kind = 'static'",
+        [w, h, JSON.stringify(widths), source, slug]
+      );
+      await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${CUT_COACH_PHOTO_UPDATE}`, `applied ${now()}`]);
       changed = true;
     }
     if (changed) {

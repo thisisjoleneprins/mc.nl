@@ -146,8 +146,8 @@ export const images = {
   cutCoachChair: {
     slug: 'cut-coach-chair',
     alt: 'A client in the Maison Coiffure chair, her freshly styled hair reflected in the salon mirror.',
-    w: 1875, h: 3000, widths: W,
-    source: 'Website pages/01. Home/New images/IMG_1202.jpeg',
+    w: 2180, h: 3000, widths: [480, 800, 1200, 1800, 2180],
+    source: 'IMG_1202_edited.jpeg',
   },
   haircutLobNew: {
     slug: 'haircut-lob-new',
