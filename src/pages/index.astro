@@ -26,8 +26,7 @@ const heroDesktop = getMedia(page.hero?.mediaDesktop);
 const heroMobile = getMedia(page.hero?.mediaMobile);
 const desktopPortrait = heroDesktop?.id === images.heroJette.slug;
 const mobilePortrait = (heroMobile ?? heroDesktop)?.id === images.heroJette.slug;
-const desktopSizes = desktopPortrait ? '(max-width: 767px) 115vw, min(54vw, 80svh)' : '100vw';
-const mobileSizes = mobilePortrait ? '115vw' : '100vw';
+const jetteOriginalSrc = '/images/hero-jette-original.jpg';
 
 /* C02 (24 Nov 2026): no private street address and no telephone number in
    public structured data; the neighbourhood-level locality is enough. */
@@ -52,12 +51,20 @@ const jsonLd = {
   {page.hero?.visible && heroDesktop && (
     <section class:list={['hero-landing', { 'has-desktop-portrait': desktopPortrait, 'has-mobile-portrait': mobilePortrait }]} aria-label="Welcome">
       <picture class="hero-landing-photo">
-        {heroMobile && <source media="(max-width: 767px)" srcset={mediaSrcset(heroMobile)} sizes={mobileSizes} width={heroMobile.w} height={heroMobile.h} />}
+        {heroMobile && (
+          <source
+            media="(max-width: 767px)"
+            srcset={mobilePortrait ? jetteOriginalSrc : mediaSrcset(heroMobile)}
+            sizes={mobilePortrait ? undefined : '100vw'}
+            width={heroMobile.w}
+            height={heroMobile.h}
+          />
+        )}
         <img
           class="hero-landing-img"
-          src={mediaUrl(heroDesktop, 1800)}
-          srcset={mediaSrcset(heroDesktop)}
-          sizes={desktopSizes}
+          src={desktopPortrait ? jetteOriginalSrc : mediaUrl(heroDesktop, 1800)}
+          srcset={desktopPortrait ? undefined : mediaSrcset(heroDesktop)}
+          sizes={desktopPortrait ? undefined : '100vw'}
           alt={heroDesktop.alt}
           width={heroDesktop.w}
           height={heroDesktop.h}
