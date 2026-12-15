@@ -13,13 +13,17 @@
  * It runs once, in one transaction, under an advisory lock (several cold
  * starting servers cannot apply it twice), and records itself in config as
  * "update:2026-12-11-briefing". A freshly seeded database is marked as
- * already up to date.
+ * already up to date. The 15 Dec homepage update changes only the default
+ * hero photos and second intro link, preserving independent Studio edits.
  */
 import { getPool, now, type Queryable } from './db';
 import { seedSnapshot, BRIEFING_REDIRECTS } from './seed';
+import { images } from '../data/images';
+import { homeIntroCoachCta } from '../data/site';
 
 const UPDATE_LOCK = 72_431_002;
-const UPDATES = ['2026-12-11-briefing'] as const;
+const HOMEPAGE_UPDATE = '2026-12-15-homepage';
+const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE] as const;
 const EDITOR = 'content update 11 Dec 2026';
 
 /** Records replaced wholesale by the seed version. */
@@ -82,10 +86,10 @@ export async function markUpdatesApplied(c: Queryable, how: string): Promise<voi
   }
 }
 
-async function revision(c: Queryable, id: string, version: number, action: string, json: string) {
+async function revision(c: Queryable, id: string, version: number, action: string, json: string, editor = EDITOR) {
   await c.query(
     'INSERT INTO revisions(record_id, version, action, json, editor, created_at) VALUES($1,$2,$3,$4,$5,$6)',
-    [id, version, action, json, EDITOR, now()]
+    [id, version, action, json, editor, now()]
   );
 }
 
@@ -165,14 +169,7 @@ async function apply20261211(c: Queryable): Promise<void> {
     await event(c, 'delete', id);
   }
 
-  for (const v of media) {
-    if (!NEW_MEDIA.includes(String(v[0]))) continue;
-    await c.query(
-      `INSERT INTO media(id, kind, base, ext, widths, w, h, alt, caption, credit, status, focal_x, focal_y, focal_xm, focal_ym, origin, created_at)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT(id) DO NOTHING`,
-      v
-    );
-  }
+  await registerMedia(c, media, NEW_MEDIA);
 
   for (const [from, to] of BRIEFING_REDIRECTS) {
     await c.query(
@@ -181,6 +178,71 @@ async function apply20261211(c: Queryable): Promise<void> {
       [from, to, now()]
     );
     await c.query('DELETE FROM redirects WHERE from_path = $1', [to]);
+  }
+}
+
+async function registerMedia(c: Queryable, media: unknown[][], ids: string[]) {
+  for (const v of media) {
+    if (!ids.includes(String(v[0]))) continue;
+    await c.query(
+      `INSERT INTO media(id, kind, base, ext, widths, w, h, alt, caption, credit, status, focal_x, focal_y, focal_xm, focal_ym, origin, created_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT(id) DO NOTHING`,
+      v
+    );
+  }
+}
+
+function updateHomepage(json: string): string {
+  const home = JSON.parse(json);
+  let changed = false;
+  if (home.hero?.mediaDesktop === 'hero-original-wide') {
+    home.hero.mediaDesktop = images.heroJette.slug;
+    changed = true;
+  }
+  if (home.hero?.mediaMobile === 'hero-original-tall') {
+    home.hero.mediaMobile = images.heroJette.slug;
+    changed = true;
+  }
+  if (home.intro?.secondaryCta?.href === '/about/philosophy') {
+    home.intro.secondaryCta = homeIntroCoachCta;
+    changed = true;
+  }
+  return changed ? JSON.stringify(home) : json;
+}
+
+async function applyHomepageFeedback(c: Queryable) {
+  const { media } = seedSnapshot();
+  await registerMedia(c, media, [images.heroJette.slug]);
+
+  const id = 'page:home';
+  const row = (await c.query(
+    'SELECT draft, published, draft_version, published_version FROM records WHERE id = $1 FOR UPDATE',
+    [id]
+  )).rows[0];
+  if (!row) return;
+
+  const draft = updateHomepage(row.draft);
+  const published = row.published === null ? null : updateHomepage(row.published);
+  const publishedChanged = published !== null && published !== row.published;
+  if (draft === row.draft && !publishedChanged) return;
+
+  const editor = 'content update 15 Dec 2026';
+  const nextVersion = row.draft_version + 1;
+  const keepUnpublishedEdits = row.draft_version > row.published_version;
+  const publishedVersion = publishedChanged ? nextVersion : row.published_version;
+  const draftVersion = publishedChanged && keepUnpublishedEdits ? nextVersion + 1 : nextVersion;
+
+  await c.query(
+    `UPDATE records SET draft = $1, published = $2, draft_version = $3, published_version = $4,
+       updated_at = $5, updated_by = $6 WHERE id = $7`,
+    [draft, published, draftVersion, publishedVersion, now(), editor, id]
+  );
+  if (publishedChanged) {
+    await revision(c, id, publishedVersion, 'publish', published, editor);
+    await event(c, 'publish', id);
+  }
+  if (!publishedChanged || keepUnpublishedEdits) {
+    await revision(c, id, draftVersion, 'save', draft, editor);
   }
 }
 
@@ -204,6 +266,11 @@ export async function applyContentUpdates(): Promise<boolean> {
     if (!done.has('update:2026-12-11-briefing')) {
       await apply20261211(client);
       await client.query(`INSERT INTO config(key, value) VALUES($1, $2)`, ['update:2026-12-11-briefing', `applied ${now()}`]);
+      changed = true;
+    }
+    if (!done.has(`update:${HOMEPAGE_UPDATE}`)) {
+      await applyHomepageFeedback(client);
+      await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${HOMEPAGE_UPDATE}`, `applied ${now()}`]);
       changed = true;
     }
     if (changed) {

@@ -317,12 +317,9 @@ const groupOptions = listRecords('service-group').map((g) => ({ value: (g.draft 
         <div class="panel">
           <h2>Opening image</h2>
           <Field path="hero.visible" label="Show this section" value={d.hero.visible} widget="checkbox" />
-          <MediaPicker path="hero.mediaDesktop" label="Landscape photo (desktop)" value={d.hero.mediaDesktop} allowNone={false} problem={problemFor('hero.mediaDesktop')} help="The brief asks for a real landscape photo of the owner or the salon; the current image is a flagged stand-in crop." />
+          <MediaPicker path="hero.mediaDesktop" label="Desktop photo" value={d.hero.mediaDesktop} allowNone={false} problem={problemFor('hero.mediaDesktop')} />
           <MediaPicker path="hero.mediaMobile" label="Photo for phones" value={d.hero.mediaMobile} problem={problemFor('hero.mediaMobile')} />
-          <div class="field-row">
-            <Field path="hero.bookingLabel" label="Booking button text" value={d.hero.bookingLabel} />
-            <Field path="hero.bookingHref" label="Booking button destination" value={d.hero.bookingHref} widget="url" />
-          </div>
+          <Field path="hero.line" label="Line beneath the monogram" value={d.hero.line} />
         </div>
 
         <div class="panel">

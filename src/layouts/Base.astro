@@ -28,6 +28,7 @@ const preview = (Astro.locals as any).preview;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <link rel="stylesheet" href="/styles/palette.css" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={new URL(Astro.url.pathname.replace(/\/$/, '') || '/', site.url).href} />
     <meta property="og:title" content={fullTitle} />

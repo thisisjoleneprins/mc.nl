@@ -1,7 +1,7 @@
 ---
 /**
  * Cal.com inline booking embed (official snippet: Cal.com dashboard → event
- * type or profile → Embed → Inline), light theme, brand colour #914827,
+ * type or profile → Embed → Inline), light theme, Maison Coiffure palette,
  * month view. Used on /book and /contact so both always behave the same.
  * Visitors without JavaScript get a plain link to the Cal.com page.
  *
@@ -26,7 +26,7 @@ const ns = 'mc';
     </p>
   </noscript>
 </div>
-<p class="cal-fallback-link" style="margin: 10px 0 0; font-size: 0.8125rem; color: #7e6c61;">
+<p class="cal-fallback-link" style="margin: 10px 0 0; font-size: 0.8125rem; color: var(--muted);">
   Calendar not showing? <a href={url} rel="noopener">Open the booking page on Cal.com</a>.
 </p>
 
@@ -54,9 +54,10 @@ const ns = 'mc';
     config: { layout: 'month_view', theme: 'light', useSlotsViewOnSmallScreen: 'true' },
     calLink: link,
   });
+  const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand-link').trim();
   Cal.ns[ns]('ui', {
     theme: 'light',
-    cssVarsPerTheme: { light: { 'cal-brand': '#914827' } },
+    cssVarsPerTheme: { light: { 'cal-brand': brand } },
     hideEventTypeDetails: false,
     layout: 'month_view',
   });

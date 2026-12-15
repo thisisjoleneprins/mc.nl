@@ -14,6 +14,7 @@ import { renderRichText } from '../lib/richtext';
 import { modeOf, sitePub, treatmentsPub, brandsPub, waLinkFor } from '../lib/pub';
 import { getContent } from '../lib/content';
 import { getMedia, mediaSrcset, mediaUrl } from '../lib/content';
+import { images } from '../data/images';
 
 const mode = modeOf(Astro);
 const page = getContent<any>('page:home', mode);
@@ -23,6 +24,10 @@ const rows = treatmentsPub(mode);
 const brands = brandsPub(mode);
 const heroDesktop = getMedia(page.hero?.mediaDesktop);
 const heroMobile = getMedia(page.hero?.mediaMobile);
+const desktopPortrait = heroDesktop?.id === images.heroJette.slug;
+const mobilePortrait = (heroMobile ?? heroDesktop)?.id === images.heroJette.slug;
+const desktopSizes = desktopPortrait ? '(max-width: 767px) 115vw, min(54vw, 80svh)' : '100vw';
+const mobileSizes = mobilePortrait ? '115vw' : '100vw';
 
 /* C02 (24 Nov 2026): no private street address and no telephone number in
    public structured data; the neighbourhood-level locality is enough. */
@@ -43,23 +48,23 @@ const jsonLd = {
 ---
 
 <Base title={page.seo.title} description={page.seo.description} page="home" jsonLd={jsonLd} editId="page:home">
-  <!-- 1 · Logo landing over the landscape hero -->
+  <!-- 1 · Homepage hero -->
   {page.hero?.visible && heroDesktop && (
-    <section class="hero-landing" aria-label="Welcome">
-      <picture>
-        {heroMobile && <source media="(max-width: 767px)" srcset={mediaSrcset(heroMobile)} sizes="100vw" />}
+    <section class:list={['hero-landing', { 'has-desktop-portrait': desktopPortrait, 'has-mobile-portrait': mobilePortrait }]} aria-label="Welcome">
+      <picture class="hero-landing-photo">
+        {heroMobile && <source media="(max-width: 767px)" srcset={mediaSrcset(heroMobile)} sizes={mobileSizes} width={heroMobile.w} height={heroMobile.h} />}
         <img
           class="hero-landing-img"
           src={mediaUrl(heroDesktop, 1800)}
           srcset={mediaSrcset(heroDesktop)}
-          sizes="100vw"
+          sizes={desktopSizes}
           alt={heroDesktop.alt}
           width={heroDesktop.w}
           height={heroDesktop.h}
           loading="eager"
           decoding="sync"
           fetchpriority="high"
-          style={`--hero-focus-x: ${heroDesktop.focal_x}%; --hero-focus-y: ${heroDesktop.focal_y}%;`}
+          style={`--hero-focus-x: ${heroDesktop.focal_x}%; --hero-focus-y: ${heroDesktop.focal_y}%; --hero-focus-mobile-x: ${(heroMobile ?? heroDesktop).focal_xm}%; --hero-focus-mobile-y: ${(heroMobile ?? heroDesktop).focal_ym}%;`}
         />
       </picture>
       <div class="hero-landing-scrim" aria-hidden="true"></div>
@@ -76,15 +81,6 @@ const jsonLd = {
               ))}
             </p>
           )}
-          <div class="hero-landing-actions">
-            <a class="btn btn-on-image hero-book" href={page.hero.bookingHref}>{page.hero.bookingLabel}</a>
-            {page.hero.secondaryLabel && (
-              <a class="hero-secondary-link" href={page.hero.secondaryHref}>
-                {page.hero.secondaryLabel}
-                <svg class="arrow" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" fill="none"><path d="M1 6h15M11.5 1.5 16.5 6l-5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </a>
-            )}
-          </div>
         </div>
       </div>
     </section>
