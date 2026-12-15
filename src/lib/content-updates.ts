@@ -24,7 +24,8 @@ import { homeIntroCoachCta } from '../data/site';
 const UPDATE_LOCK = 72_431_002;
 const HOMEPAGE_UPDATE = '2026-12-15-homepage';
 const CUT_COACH_PHOTO_UPDATE = '2026-12-15-cut-coach-photo';
-const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE] as const;
+const LANDSCAPE_HERO_UPDATE = '2026-12-15-landscape-hero';
+const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE, LANDSCAPE_HERO_UPDATE] as const;
 const EDITOR = 'content update 11 Dec 2026';
 
 /** Records replaced wholesale by the seed version. */
@@ -211,9 +212,17 @@ function updateHomepage(json: string): string {
   return changed ? JSON.stringify(home) : json;
 }
 
-async function applyHomepageFeedback(c: Queryable) {
+function updateLandscapeHero(json: string): string {
+  const home = JSON.parse(json);
+  const desktop = home.hero?.mediaDesktop;
+  if (desktop !== images.heroJette.slug && desktop !== images.heroOriginalWide.slug) return json;
+  home.hero.mediaDesktop = images.heroJetteLandscape.slug;
+  return JSON.stringify(home);
+}
+
+async function applyHomepageUpdate(c: Queryable, mediaId: string, update: (json: string) => string) {
   const { media } = seedSnapshot();
-  await registerMedia(c, media, [images.heroJette.slug]);
+  await registerMedia(c, media, [mediaId]);
 
   const id = 'page:home';
   const row = (await c.query(
@@ -222,8 +231,8 @@ async function applyHomepageFeedback(c: Queryable) {
   )).rows[0];
   if (!row) return;
 
-  const draft = updateHomepage(row.draft);
-  const published = row.published === null ? null : updateHomepage(row.published);
+  const draft = update(row.draft);
+  const published = row.published === null ? null : update(row.published);
   const publishedChanged = published !== null && published !== row.published;
   if (draft === row.draft && !publishedChanged) return;
 
@@ -270,7 +279,7 @@ export async function applyContentUpdates(): Promise<boolean> {
       changed = true;
     }
     if (!done.has(`update:${HOMEPAGE_UPDATE}`)) {
-      await applyHomepageFeedback(client);
+      await applyHomepageUpdate(client, images.heroJette.slug, updateHomepage);
       await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${HOMEPAGE_UPDATE}`, `applied ${now()}`]);
       changed = true;
     }
@@ -281,6 +290,11 @@ export async function applyContentUpdates(): Promise<boolean> {
         [w, h, JSON.stringify(widths), source, slug]
       );
       await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${CUT_COACH_PHOTO_UPDATE}`, `applied ${now()}`]);
+      changed = true;
+    }
+    if (!done.has(`update:${LANDSCAPE_HERO_UPDATE}`)) {
+      await applyHomepageUpdate(client, images.heroJetteLandscape.slug, updateLandscapeHero);
+      await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${LANDSCAPE_HERO_UPDATE}`, `applied ${now()}`]);
       changed = true;
     }
     if (changed) {

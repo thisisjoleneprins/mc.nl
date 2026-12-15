@@ -29,7 +29,7 @@ import {
   recoveryProgramme, gracefullyGrey, headMassage, coaching,
 } from '../data/services';
 import { explorerRows } from '../data/explorer';
-import { images } from '../data/images';
+import { images, type McImage } from '../data/images';
 import { galleryPairs } from '../data/gallery-pairs';
 
 /* The seed is collected first, then written in ONE transaction (all or
@@ -123,15 +123,17 @@ function collectSeed(): void {
     },
   };
   const pairImages = galleryPairs.flatMap((p) => [p.before, p.after]);
-  for (const img of [...Object.values(images), ...pairImages]) {
+  const seedImages: McImage[] = [...Object.values(images), ...pairImages];
+  for (const img of seedImages) {
     const clientPhoto = img.source.startsWith('Before-After') || img.source.startsWith('Images/')
       || img.slug === 'cut-coach-chair' || img.slug.startsWith('gents-') || img.slug.startsWith('ladies-')
       || img.slug === 'haircut-lob-new' || img.slug.startsWith('workshop-') || img.slug.startsWith('ba-');
+    const focalY = img.slug === images.heroJetteLandscape.slug ? 10 : img.slug === 'hero-wide' ? 45 : 50;
     insertMedia.run(
-      img.slug, 'static', `/images/${img.slug}`, 'webp', JSON.stringify(img.widths),
+      img.slug, 'static', `/images/${img.slug}`, img.ext ?? 'webp', JSON.stringify(img.widths),
       img.w, img.h, img.alt, '', '',
       clientPhoto ? 'needs-permission' : 'ready',
-      50, img.slug === 'hero-wide' ? 45 : 50, 50, 45,
+      50, focalY, 50, 45,
       img.source, now()
     );
   }
@@ -473,7 +475,7 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
     },
     hero: {
       visible: true,
-      mediaDesktop: images.heroJette.slug, mediaMobile: images.heroJette.slug,
+      mediaDesktop: images.heroJetteLandscape.slug, mediaMobile: images.heroJette.slug,
       line: 'Hair, and if you want, coaching. In the same chair.',
     },
     intro: {

@@ -20,6 +20,7 @@ export interface McImage {
   w: number;
   h: number;
   widths: number[];
+  ext?: 'jpg';
   source: string; // original archive file, for traceability
 }
 
@@ -239,6 +240,13 @@ export const images = {
     w: 3598, h: 4781, widths: [480, 800, 1200, 1800, 2400, 3200],
     source: 'maison-coiffure-designs/images/hero-portrait-original.jpg (full portrait)',
   },
+  heroJetteLandscape: {
+    slug: 'hero-jette-landscape',
+    alt: 'A client with long, glossy brown layered hair, looking back over her shoulder.',
+    w: 4598, h: 2586, widths: [480, 800, 1200, 1800, 2400, 3200, 4598],
+    ext: 'jpg',
+    source: 'Images/Jette_extended image.jpg',
+  },
   workAfterBrown: {
     slug: 'work-after-brown',
     alt: 'The same hair after its cut: soft layers, shape and shine.',
@@ -248,10 +256,10 @@ export const images = {
 } satisfies Record<string, McImage>;
 
 export function srcset(img: McImage): string {
-  return img.widths.map((w) => `/images/${img.slug}-${w}.webp ${w}w`).join(', ');
+  return img.widths.map((w) => `${src(img, w)} ${w}w`).join(', ');
 }
 export function src(img: McImage, w = 800): string {
-  return `/images/${img.slug}-${w}.webp`;
+  return `/images/${img.slug}-${w}.${img.ext ?? 'webp'}`;
 }
 
 /** Gallery selection: real MC work, no identifiable faces, no pairing claims. */
