@@ -233,6 +233,12 @@ export const images = {
     w: 3598, h: 4781, widths: [480, 800, 1200, 1800, 2400],
     source: 'maison-coiffure-designs/images/hero-portrait-original.jpg (full portrait)',
   },
+  heroJette: {
+    slug: 'hero-jette',
+    alt: 'A client with long, glossy brown layered hair, looking back over her shoulder.',
+    w: 3598, h: 4781, widths: [480, 800, 1200, 1800, 2400, 3200],
+    source: 'maison-coiffure-designs/images/hero-portrait-original.jpg (full portrait)',
+  },
   workAfterBrown: {
     slug: 'work-after-brown',
     alt: 'The same hair after its cut: soft layers, shape and shine.',

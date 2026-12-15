@@ -47,6 +47,8 @@ for (const w of [320, 1440]) {
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
   ok('hero entrance on first arrival', await page.evaluate(() => document.documentElement.classList.contains('hero-anim')));
   await page.waitForTimeout(1400);
+  ok('homepage hero has no buttons; header Book remains', (await page.locator('.hero-landing a, .hero-landing button').count()) === 0 && await page.locator('.site-header a[href="/book"]').isVisible());
+  ok('homepage intro links to Cut & Coach', (await page.locator('.intro-section a[href="/cut-coach"]').count()) === 1 && (await page.locator('.intro-section a[href="/about/philosophy"]').count()) === 0);
   const markVisible = await page.locator('.hero-mark').evaluate((el) => getComputedStyle(el).opacity === '1');
   ok('logo lands as one intact unit', markVisible);
   ok('header transparent over the hero', await page.locator('.site-header').evaluate((el) => el.classList.contains('over-hero') && !el.classList.contains('solid')));
@@ -285,7 +287,7 @@ for (const w of [320, 1440]) {
   const page = await ctx.newPage();
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
   const o = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  ok('short landscape viewport: no overflow, booking reachable', o === 0 && (await page.locator('.hero-book').isVisible()));
+  ok('short landscape viewport: no overflow, booking reachable', o === 0 && (await page.locator('.site-header a[href="/book"]').isVisible()));
   await ctx.close();
 }
 

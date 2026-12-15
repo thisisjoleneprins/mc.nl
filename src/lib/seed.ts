@@ -22,7 +22,7 @@ import { randomBytes } from 'node:crypto';
 import { getPool, ensureSchema, sync, now, type Queryable } from './db';
 import { insertRecord } from './content';
 import { applyContentUpdates, markUpdatesApplied } from './content-updates';
-import { site, nav, hairLengths, globalPriceCondition, cancellationPolicy } from '../data/site';
+import { site, nav, homeIntroCoachCta, hairLengths, globalPriceCondition, cancellationPolicy } from '../data/site';
 import {
   haircuts, curlExtra, signatureBlowDry, colourConsultation, permanentColour,
   semiPermanentColour, toner, foilHighlights, capHighlights, hairCare,
@@ -473,10 +473,8 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
     },
     hero: {
       visible: true,
-      mediaDesktop: 'hero-original-wide', mediaMobile: 'hero-original-tall',
+      mediaDesktop: images.heroJette.slug, mediaMobile: images.heroJette.slug,
       line: 'Hair, and if you want, coaching. In the same chair.',
-      bookingLabel: 'Book an appointment', bookingHref: '/book',
-      secondaryLabel: 'Discover Cut & Coach', secondaryHref: '/cut-coach',
     },
     intro: {
       visible: true, watermark: true,
@@ -484,7 +482,7 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
       body: "Maison Coiffure is a small, personal hair salon at my home at IJburg, Amsterdam, and on location. Hairdressing and coaching come together here: you can simply book a haircut, colour or treatment and nothing more, or combine your appointment with an explicitly booked coaching session. You decide what you come for.",
       tagline: 'Personal attention, honest advice and enough time to do things properly.',
       primaryCta: { label: 'Explore treatments and prices', href: '/treatments' },
-      secondaryCta: { label: 'Read the MC Philosophy', href: '/about/philosophy' },
+      secondaryCta: homeIntroCoachCta,
     },
     aboutCards: {
       visible: true, autoMove: true, speed: 'standard',

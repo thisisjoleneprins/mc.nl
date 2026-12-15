@@ -42,6 +42,8 @@ export const site = {
   brands: ['Kérastase', 'Balmain', "L'Oréal", 'Milkshake', 'Lush', 'Moroccanoil', 'O-Way'],
 };
 
+export const homeIntroCoachCta = { label: 'Discover Cut & Coach', href: '/cut-coach' };
+
 export function waLink(message: string): string {
   return `${site.whatsappBase}?text=${encodeURIComponent(message)}`;
 }

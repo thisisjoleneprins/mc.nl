@@ -2,14 +2,14 @@
    text, familiar controls, generous spacing; no decorative site motion. */
 
 :root {
-  --canvas: #fffdf9;
-  --surface: #f6efe9;
+  --canvas: var(--brand-cream);
+  --surface: var(--brand-blush);
   --panel: #ffffff;
-  --primary: #914827;
-  --primary-deep: #7a3a1e;
-  --ink: #2f2624;
-  --muted: #7d6c66;
-  --border: #e3d5cd;
+  --primary: var(--brand-link);
+  --primary-deep: var(--brand-black);
+  --ink: var(--brand-black);
+  --muted: var(--brand-muted);
+  --border: var(--brand-border);
   --ok: #2e6e46;
   --warn: #8a5a00;
   --bad: #a03030;
@@ -40,7 +40,7 @@ p { margin: 0 0 0.8em; }
 }
 @media (max-width: 900px) { .studio-side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); } }
 .studio-brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px; }
-.studio-brand svg { width: 30px; height: 30px; color: var(--primary); }
+.studio-brand svg { width: 30px; height: 30px; color: var(--brand-rose); }
 .studio-brand b { font-size: 0.95rem; letter-spacing: 0.04em; }
 .studio-brand small { display: block; color: var(--muted); font-weight: 400; }
 .studio-nav { display: grid; gap: 2px; }
@@ -82,7 +82,7 @@ p { margin: 0 0 0.8em; }
   padding: 3px 10px; border-radius: 999px; white-space: nowrap;
 }
 .badge.published { background: #e4f1e8; color: var(--ok); }
-.badge.draft { background: #f4e7e4; color: var(--primary); }
+.badge.draft { background: var(--brand-blush-deep); color: var(--primary); }
 .badge.changes { background: #fdf0d7; color: var(--warn); }
 .badge.attention { background: #fbe4e4; color: var(--bad); }
 

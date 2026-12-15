@@ -1,9 +1,6 @@
 /* ==========================================================================
    Maison Coiffure — global styles
-   Palette: Moodboard 2 · Terracotta (documented archive colours #D3C1BA,
-   #BAA195, #914827 plus derived working tones), selected from the palette
-   pack on 20 Sep 2026. Final identity sign-off (logo, wordmark spelling)
-   remains with the owner — see _handoff/HANDOFF.md.
+   Palette from the Maison Coiffure identity sheet, 1 December 2026.
    ========================================================================== */
 
 @import '@fontsource/playfair-display/400.css';
@@ -14,17 +11,14 @@
 @import '@fontsource/mulish/700.css';
 
 :root {
-  /* Colour roles (provisional MC set) */
-  --canvas: #fbf7f3;
-  --surface: #e9dcd4;
-  --blush: #baa195;
-  --primary: #914827;
-  --primary-deep: #7a3a1e;
-  --ink: #40332c;
-  --muted: #7e6c61;
-  --border: #dfcfc5;
-  --accent: #914827;
-  --on-primary: #fff8f2;
+  --canvas: var(--brand-cream);
+  --surface: var(--brand-blush);
+  --primary: var(--brand-link);
+  --primary-deep: var(--brand-black);
+  --ink: var(--brand-black);
+  --muted: var(--brand-muted);
+  --border: var(--brand-border);
+  --on-primary: var(--brand-cream);
 
   /* Type. Provisional pairing: editorial serif + clean sans, matching the
      September booking reference direction. Brand fonts (Nomark, Lamora,
@@ -116,7 +110,7 @@ a:hover { color: var(--primary-deep); }
   border-radius: 2px;
 }
 
-::selection { background: var(--blush); color: var(--primary-deep); }
+::selection { background: var(--brand-rose); color: var(--ink); }
 
 hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 
@@ -179,7 +173,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
     border-color 160ms var(--ease-ui);
   min-height: 44px;
 }
-.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary { background: var(--brand-rose); color: var(--ink); }
 .btn-primary:hover { background: var(--primary-deep); color: var(--on-primary); }
 .btn-quiet {
   background: transparent; color: var(--primary); border-color: var(--primary);
@@ -231,10 +225,10 @@ html.js .site-header.over-hero:not(.solid) { color: var(--on-primary); }
 html.js .site-header.over-hero:not(.solid) .brand,
 html.js .site-header.over-hero:not(.solid) .menu-btn { color: var(--on-primary); }
 html.js .site-header.over-hero:not(.solid) .brand svg { color: var(--on-primary); }
-html.js .site-header.over-hero:not(.solid) .menu-btn { border-color: rgb(255 248 242 / 0.55); }
+html.js .site-header.over-hero:not(.solid) .menu-btn { border-color: rgb(250 247 242 / 0.55); }
 html.js .site-header.over-hero:not(.solid) .compact-book {
-  background: rgb(255 248 242 / 0.14); color: var(--on-primary);
-  border-color: rgb(255 248 242 / 0.55); backdrop-filter: blur(4px);
+  background: rgb(250 247 242 / 0.14); color: var(--on-primary);
+  border-color: rgb(250 247 242 / 0.55); backdrop-filter: blur(4px);
 }
 html.js .site-header.over-hero.solid {
   background: var(--canvas); border-color: var(--border);
@@ -248,7 +242,7 @@ html.js .site-header.over-hero.solid {
   display: inline-flex; align-items: center; gap: 12px;
   text-decoration: none; color: var(--ink);
 }
-.brand svg { width: 40px; height: 40px; color: var(--primary); flex: none; }
+.brand svg { width: 40px; height: 40px; color: var(--brand-rose); flex: none; }
 .brand-name {
   font-family: var(--font-display); font-weight: 500;
   font-size: 1.1875rem; letter-spacing: 0.08em; text-transform: uppercase;
@@ -315,7 +309,7 @@ html.js .site-header.over-hero.solid {
   .drawer[open] { translate: 100% 0; }
 }
 .drawer::backdrop {
-  background: rgb(64 51 44 / 0.28);
+  background: rgb(0 0 0 / 0.28);
   opacity: 0;
   transition: opacity 220ms var(--ease-ui), display 220ms allow-discrete,
     overlay 220ms allow-discrete;
@@ -367,7 +361,7 @@ html.js .site-header.over-hero.solid {
 .drawer-cta { margin-top: 26px; display: grid; gap: 12px; }
 
 /* --------------------------------------------------------------------------
-   Logo landing over the landscape hero (Navy-led update)
+   Homepage hero
    -------------------------------------------------------------------------- */
 
 .hero-landing {
@@ -385,8 +379,8 @@ html.js .site-header.over-hero.solid {
   position: absolute; inset: 0;
   /* Restrained MC-coloured scrim for identity legibility only */
   background:
-    linear-gradient(rgb(64 51 44 / 0.34), rgb(64 51 44 / 0.08) 34%, transparent 55%),
-    radial-gradient(ellipse 62% 48% at 50% 46%, rgb(64 51 44 / 0.32), transparent 70%);
+    linear-gradient(rgb(0 0 0 / 0.34), rgb(0 0 0 / 0.08) 34%, transparent 55%),
+    radial-gradient(ellipse 62% 48% at 50% 46%, rgb(0 0 0 / 0.32), transparent 70%);
 }
 .hero-landing-content {
   position: absolute; inset: 0;
@@ -397,24 +391,37 @@ html.js .site-header.over-hero.solid {
   text-align: center;
 }
 .hero-mark {
-  /* Square mark sized by BOTH width and the hero's height, so the mark plus
-     the hero line and actions always fit below the header. */
-  width: min(clamp(220px, 40vw, 680px), calc(max(680px, 95svh) - 340px));
+  /* Size the mark against both the viewport width and the available height. */
+  width: min(40vw, 400px, calc(max(680px, 95svh) - 290px));
   color: var(--on-primary);
-  filter: drop-shadow(0 2px 24px rgb(64 51 44 / 0.35));
+  filter: drop-shadow(0 2px 24px rgb(0 0 0 / 0.35));
 }
 .hero-mark svg { width: 100%; height: auto; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
-.hero-book { border-color: transparent; }
 @media (max-width: 767px) {
   .hero-landing { height: auto; min-height: min(720px, 92svh); }
   .hero-landing-content { padding-top: 88px; }
-  .hero-mark { width: min(70vw, 340px, calc(min(720px, 92svh) - 330px)); }
+  .hero-landing-img { object-position: var(--hero-focus-mobile-x, 50%) var(--hero-focus-mobile-y, 45%); }
+  .hero-mark { width: min(56vw, 248px, max(100px, calc(92svh - 250px))); }
+  .hero-landing.has-mobile-portrait { min-height: min(92svh, max(420px, 153vw)); }
+}
+@media (min-width: 768px) {
+  .hero-landing.has-desktop-portrait { --hero-photo-width: min(54vw, 80svh); }
+  .has-desktop-portrait .hero-landing-photo,
+  .has-desktop-portrait .hero-landing-scrim {
+    position: absolute; inset: 0 0 0 auto; width: var(--hero-photo-width);
+  }
+  .has-desktop-portrait .hero-landing-scrim {
+    background: linear-gradient(rgb(0 0 0 / 0.6), transparent 26%);
+  }
+  .has-desktop-portrait .hero-landing-content { right: var(--hero-photo-width); }
+  .has-desktop-portrait .hero-mark { color: var(--brand-rose); width: min(27vw, 364px, 42svh); }
 }
 @media (max-height: 480px) {
-  .hero-landing { min-height: 480px; height: auto; }
+  .hero-landing,
+  .hero-landing.has-mobile-portrait { min-height: 480px; height: auto; }
   .hero-landing-content { padding-top: 88px; padding-bottom: 24px; gap: 20px; }
-  .hero-mark { width: min(24vh, 140px); }
+  .hero-mark, .has-desktop-portrait .hero-mark { width: min(24vh, 140px); }
 }
 
 /* Hero entrance: once per session, decided pre-paint (html.hero-anim).
@@ -454,7 +461,7 @@ html.js-motion.hero-anim .hero-landing.entrance-in .hero-text {
 }
 .intro-watermark svg {
   width: min(72vw, 720px); height: auto;
-  color: var(--primary); opacity: 0.05;
+  color: var(--brand-rose); opacity: 0.10;
 }
 .intro-inner { position: relative; max-width: 720px; }
 .intro-heading {
@@ -538,7 +545,7 @@ html.js-motion.mjs .reveal-intro.settle { opacity: 1; translate: 0 0; transition
 .mq-dots { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
 .mq-dot {
   width: 10px; height: 10px; border-radius: 50%; padding: 0;
-  border: 1px solid var(--blush); background: transparent; cursor: pointer;
+  border: 1px solid var(--brand-rose); background: transparent; cursor: pointer;
 }
 .mq-dot.on { background: var(--primary); border-color: var(--primary); }
 
@@ -615,7 +622,7 @@ html.js-motion.mjs .reveal.settle { opacity: 1; translate: 0 0; transition: none
   background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius);
   padding: 20px; pointer-events: none;
-  box-shadow: 0 12px 30px rgb(64 51 44 / 0.14);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.14);
   opacity: 0; translate: 0 8px;
   transition: opacity 180ms var(--ease-ui), translate 180ms var(--ease-ui);
 }
@@ -629,7 +636,7 @@ html.js-motion.mjs .reveal.settle { opacity: 1; translate: 0 0; transition: none
   position: absolute; z-index: 90; width: min(300px, 80vw);
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 16px 20px;
-  box-shadow: 0 12px 30px rgb(64 51 44 / 0.14);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.14);
   font-size: 0.875rem;
 }
 
@@ -763,7 +770,7 @@ fieldset legend { font-weight: 700; font-size: 0.9375rem; margin-bottom: 8px; pa
 }
 @media (max-width: 1023px) { .footer-cols { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 599px) { .footer-cols { grid-template-columns: 1fr; gap: 28px; } }
-.footer-brand svg { width: 44px; height: 44px; color: var(--primary); }
+.footer-brand svg { width: 44px; height: 44px; color: var(--brand-rose); }
 .footer-brand .brand-name { display: block; margin-top: 10px; }
 .footer-cols h4 {
   font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase;
@@ -845,24 +852,14 @@ fieldset legend { font-weight: 700; font-size: 0.9375rem; margin-bottom: 8px; pa
    24 Nov 2026 feedback additions
    -------------------------------------------------------------------------- */
 
-/* H01 · hero positioning line + secondary Cut & Coach link */
-.hero-text { display: grid; justify-items: center; gap: 18px; }
+/* Homepage positioning line */
 .hero-line {
   margin: 0; color: var(--on-primary);
   font-family: var(--font-display); font-style: italic;
   font-size: clamp(1.125rem, 2.6vw, 1.625rem);
-  text-shadow: 0 1px 18px rgb(64 51 44 / 0.55);
+  text-shadow: 0 1px 18px rgb(0 0 0 / 0.55);
   max-width: 34ch; /* "Hair, and if you want, coaching." fits on one line */
 }
-.hero-landing-actions { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; justify-content: center; }
-.hero-secondary-link {
-  display: inline-flex; align-items: center; gap: 8px;
-  color: var(--on-primary); font-weight: 600; font-size: 0.9875rem;
-  text-decoration: none; text-shadow: 0 1px 14px rgb(64 51 44 / 0.6);
-  border-bottom: 1px solid rgb(255 248 242 / 0.55); padding-bottom: 2px;
-}
-.hero-secondary-link:hover { border-bottom-color: var(--on-primary); }
-
 /* N04 · drawer: link row with a separate, labelled disclosure control */
 .drawer-row { display: flex; align-items: stretch; gap: 4px; }
 .drawer-row > a { flex: 1; }
@@ -894,12 +891,10 @@ details.read-more > div { padding: 0 18px 16px; }
 
 /* --------------------------------------------------------------------------
    Treatments and prices (10 Dec 2026 redesign): /treatments, the five
-   treatment pages and Contact. Values follow the design canvas: cream
-   canvas, light sand panels (#F3EBE3), darker sand info blocks (#EADFD4)
-   with dark text, rust prices. No dark brown blocks.
+   treatment pages and Contact.
    -------------------------------------------------------------------------- */
 
-.tp { --sand: #f3ebe3; --sand-deep: #eadfd4; --rule: #e7ddd4; --text-2: #5b4a40; --text-3: #7e6c61; color: var(--ink); }
+.tp { --treatment-panel: var(--surface); --treatment-highlight: var(--brand-blush-deep); --rule: var(--border); --text-2: var(--ink); --text-3: var(--muted); color: var(--ink); }
 .tp-main { padding-top: 40px; padding-bottom: 96px; }
 .tp-main.is-index { padding-top: calc(var(--section-gap) * 0.6); }
 .tp-back { display: inline-block; font-size: 0.875rem; font-weight: 700; text-decoration: none; margin-bottom: 32px; }
@@ -911,10 +906,10 @@ details.read-more > div { padding: 0 18px 16px; }
 .tp-body { max-width: 680px; color: var(--text-2); }
 .tp-body p { margin: 16px 0 0; }
 .tp-pills { display: flex; flex-wrap: wrap; gap: 10px; margin: 36px 0 0; }
-.tp-pills a { padding: 10px 16px; border: 1px solid #d9cbbf; border-radius: 999px; text-decoration: none; color: var(--ink); font-size: 0.875rem; font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; }
+.tp-pills a { padding: 10px 16px; border: 1px solid var(--border); border-radius: 999px; text-decoration: none; color: var(--ink); font-size: 0.875rem; font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; }
 .tp-pills a:hover { border-color: var(--primary); color: var(--primary); }
 
-.tp-panel { margin: 48px 0 0; background: var(--sand); border-radius: 20px; padding: 32px; }
+.tp-panel { margin: 48px 0 0; background: var(--treatment-panel); border-radius: 20px; padding: 32px; }
 .tp-panel h2 { margin: 0 0 6px; font-size: 1.75rem; color: var(--primary); }
 .tp-panel > p { margin: 0 0 24px; color: var(--text-2); }
 .tp-lengths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
@@ -956,7 +951,7 @@ details.read-more > div { padding: 0 18px 16px; }
   .tp-lbl { display: block; font-size: 0.6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 2px; }
 }
 
-.tp-feature { margin: 56px 0 0; background: var(--sand-deep); color: var(--ink); border-radius: 20px; padding: 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px 48px; }
+.tp-feature { margin: 56px 0 0; background: var(--treatment-highlight); color: var(--ink); border-radius: 20px; padding: 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px 48px; }
 .tp-section .tp-feature { margin-top: 40px; }
 .tp-feature .tp-eyebrow { font-size: 0.75rem; margin-bottom: 8px; }
 .tp-feature h2, .tp-feature h3 { margin: 0; font-style: italic; font-size: 1.875rem; line-height: 1.2; }
@@ -971,7 +966,7 @@ details.read-more > div { padding: 0 18px 16px; }
 .tp-gnotes { margin: 20px 0 0; max-width: 760px; color: var(--text-2); font-size: 0.9375rem; }
 .tp-gnotes p { margin: 0 0 8px; }
 
-.tp-notsure { margin: 48px 0 0; background: var(--sand-deep); color: var(--ink); border-radius: 20px; padding: 40px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+.tp-notsure { margin: 48px 0 0; background: var(--treatment-highlight); color: var(--ink); border-radius: 20px; padding: 40px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
 .tp-notsure > div:first-child { flex: 1 1 420px; }
 .tp-notsure h2 { margin: 0; font-size: 2rem; }
 .tp-notsure p { margin: 10px 0 0; color: var(--text-2); }
@@ -979,7 +974,7 @@ details.read-more > div { padding: 0 18px 16px; }
 .tp-cancel { margin: 24px 0 0; font-size: 0.8125rem; color: var(--text-3); max-width: 760px; }
 
 /* Cal.com booking block (/book and /contact) */
-.tp-book { margin: 56px 0 0; background: var(--sand); border-radius: 20px; padding: 32px; scroll-margin-top: 96px; }
+.tp-book { margin: 56px 0 0; background: var(--treatment-panel); border-radius: 20px; padding: 32px; scroll-margin-top: 96px; }
 .tp-book-head { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: baseline; justify-content: space-between; margin: 0 0 20px; }
 .tp-book-head h2 { margin: 0; font-size: 2rem; color: var(--primary); }
 .tp-book-head p { margin: 0; color: var(--text-2); font-size: 0.9375rem; }
@@ -992,7 +987,7 @@ details.read-more > div { padding: 0 18px 16px; }
 .tp-contact-grid h2 { margin: 0; font-size: 2rem; }
 .tp-contact-grid .tp-sec-intro { margin: 10px 0 20px; color: var(--text-2); }
 .tp-crow { display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: 20px; padding: 18px 0; border-top: 1px solid var(--rule); align-items: baseline; }
-.tp-onloc { margin: 24px 0 0; background: var(--sand-deep); border-radius: 16px; padding: 22px; }
+.tp-onloc { margin: 24px 0 0; background: var(--treatment-highlight); border-radius: 16px; padding: 22px; }
 .tp-onloc p { margin: 0; }
 .tp-onloc p + p { margin-top: 6px; color: var(--text-2); font-size: 0.9375rem; }
 
@@ -1004,6 +999,6 @@ details.read-more > div { padding: 0 18px 16px; }
   .tp-crow { grid-template-columns: 96px minmax(0, 1fr); }
 }
 
-.lang-line { display: inline-block; margin: 18px 0 0; padding: 10px 16px; background: #f3ebe3; border-radius: 999px; font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
+.lang-line { display: inline-block; margin: 18px 0 0; padding: 10px 16px; background: var(--surface); border-radius: 999px; font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
 .book-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-top: 20px; }
 .book-row .hint { color: var(--muted); font-size: 0.9375rem; }
