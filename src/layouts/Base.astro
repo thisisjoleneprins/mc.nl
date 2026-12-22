@@ -10,9 +10,10 @@ interface Props {
   description: string;
   page?: string; // 'home' enables the hero entrance decision
   jsonLd?: object;
+  noindex?: boolean;
   editId?: string; // Studio record behind this page ("Edit this page" shortcut)
 }
-const { title, description, page, jsonLd, editId } = Astro.props;
+const { title, description, page, jsonLd, editId, noindex = false } = Astro.props;
 const mode = modeOf(Astro);
 const site = sitePub(mode);
 const navData = navPub(mode);
@@ -36,7 +37,7 @@ const preview = (Astro.locals as any).preview;
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <link rel="sitemap" href="/sitemap.xml" />
-    {preview && <meta name="robots" content="noindex" />}
+    {(preview || noindex) && <meta name="robots" content="noindex" />}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <script is:inline>
       /* Motion gate: runs before paint. Content is visible by default; hidden

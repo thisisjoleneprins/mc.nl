@@ -54,6 +54,64 @@ const text = async (r) => await r.text();
   const home = await text(await req('/'));
   ok('home is served with published content', home.includes('Sometimes you need a haircut') && home.includes('hero-landing'));
   ok('home keeps confirmed brand names only', home.includes('Kérastase') && home.includes('Moroccanoil'));
+  ok('new homepage slogan', home.includes('Sometimes you need a haircut. Sometimes you need a coach. Sometimes you need both.'));
+  const noindex = /<meta name="robots" content="noindex"/i;
+  ok('home stays indexable', !noindex.test(home));
+  const checkBooking = async (path) => {
+    const res = await req(path);
+    const html = await text(res);
+    ok(path + ' excludes indexing in headers and HTML', res.status === 200 &&
+      res.headers.get('x-robots-tag') === 'noindex' && noindex.test(html));
+    return html;
+  };
+  await checkBooking('/book');
+  await checkBooking('/book/');
+  const booking = await checkBooking('/book?service=consultation');
+  ok('consultation links to a specific hosted event without JS', booking.includes('href="https://cal.com/maisoncoiffure/color-highlight-1st-consult-mandatory-before-any-color-treatment"'));
+  ok('booking includes five selectors and a clear add-on', (booking.match(/data-treatment(?: |>|=)/g) || []).length === 5 && booking.includes('after a haircut · +€25 / +€30 / +€35'));
+  // Each choice must reserve one matching event, never just part of a bundle.
+  const routes = [
+    ['cut=haircut', 'haircut', 55],
+    ['cut=student', 'student-haircut', 45],
+    ['cut=teen', 'teen-haircut', 45],
+    ['style=styling', 'signature-blow-dry', 45],
+    ['cut=haircut&extras=finish', 'haircut-signature-blow-dry', 105],
+    ['cut=haircut&extras=massage', 'indian-head-massage-39', 85],
+    ['extras=cut-coach', 'cut-coach-30-minutes-coaching-haircut-price-40', 90],
+    ['colour=roots', 'permanent-color-roots', 90],
+    ['colour=permanent', 'permanent-full-color-existing-clients', 145],
+    ['colour=semi', 'semi-permanent-color-existing-clients', 85],
+    ['colour=toner', 'toner-refresh-your-blonde-or-highlights-existing-clients', 55],
+    ['colour=foil-half', 'foil-highlights-toner-half-head-max-25-foils', 180],
+    ['colour=foil-three-quarter', 'foil-highlights-toner-three-quarter-head-max-35-foils', 210],
+    ['colour=cap-partial', 'cap-highlights-toner-short-hair', 120],
+    ['cut=haircut&colour=roots', 'root-touch-up-haircut-existing-clients', 150],
+    ['cut=haircut&colour=semi', 'semi-permanent-color-haircut-existing-clients', 160],
+    ['cut=haircut&colour=foil-half', 'foil-highlights-haircut-existing-clients', 255],
+    ['colour=roots&extras=colour-coach', 'color-coach-30-minutes-coaching-colour-price-40', 135],
+    ['care=nourish', 'nourishing-hair-treatment-short-hair-35', 45],
+    ['care=nourish', 'nourishing-hair-treatment-medium-length-45', 60, 'Medium'],
+    ['care=nourish', 'nourishing-hair-treatment-long-hair-55', 75, 'Long'],
+    ['care=curls', 'curl-treatment-short-hair-39', 45],
+    ['care=curls', 'curl-treatment-medium-length-49', 60, 'Medium'],
+    ['care=curls', 'curl-treatment-long-hair-59', 75, 'Long'],
+    ['care=wellaplex', 'wellaplex-bond-treatment-from-49', 75],
+  ];
+  for (const [query, slug, minutes, size = 'Short'] of routes) {
+    const html = await text(await req('/book?' + query + '&visit=returning&length=' + size + '+hair'));
+    const link = html.match(/id="cal-link"[^>]*href="([^"]+)"/)?.[1];
+    ok('inline event for ' + slug, link?.split('?')[0] === 'https://cal.com/maisoncoiffure/' + slug &&
+      html.includes('Appointment · ' + minutes + ' minutes') && html.includes('id="book-cal"'));
+  }
+  for (const query of ['extras=massage', 'extras=massage-extended', 'extras=coaching', 'extras=intake',
+    'care=recovery', 'care=recovery-three', 'care=recovery-five', 'colour=foil-full', 'colour=semi-ends',
+    'cut=student&extras=finish', 'care=curls&cut=haircut']) {
+    const html = await text(await req('/book?' + query + '&visit=returning&length=Short+hair'));
+    ok('request for ' + query, !/id="cal-link"[^>]*href=/.test(html) && html.includes('Send your selection'));
+  }
+  const first = await text(await req('/book?colour=permanent&visit=first&cut=haircut&length=Long+hair'));
+  ok('first-time colour reserves only the consultation', first.includes('Consultation only · 15 minutes') &&
+    first.includes('maisoncoiffure/color-highlight-1st-consult') && !first.includes('maisoncoiffure/permanent-full-color'));
   const treat = await text(await req('/treatments'));
   ok('catalogue server-rendered with prices', treat.includes('Student haircut') && treat.includes('€35') && treat.includes('From €95'));
   ok('price semantics survive (from / free consultation / surcharge)', treat.includes('From €95') && /Free\s*<small[^>]*>15 min/.test(treat) && treat.includes('+ €12.50'));
@@ -62,6 +120,7 @@ const text = async (r) => await r.text();
   ok('salon party page with both venues', party.includes('At your home.') && party.includes('At Maison Coiffure.'));
   const sm = await text(await req('/sitemap.xml'));
   ok('sitemap lists published canonical pages', sm.includes('/treatments/head-massage') && sm.includes('/cut-coach') && sm.includes('<lastmod>'));
+  ok('sitemap omits booking page', !/<loc>[^<]*\/book[/?<]/.test(sm));
   ok('robots blocks studio', (await text(await req('/robots.txt'))).includes('Disallow: /studio'));
 }
 
@@ -72,6 +131,16 @@ const text = async (r) => await r.text();
   await post('/studio/setup', { name: 'Jolene', email: 'owner@example.com', password: 'correct-horse-mc', confirm: 'correct-horse-mc' });
   const overview = await req('/studio');
   ok('owner account created and signed in', overview.status === 200 && (await text(overview)).includes('Overview'));
+}
+
+{
+  const path = '/studio/edit/settings:site';
+  const settings = await text(await req(path));
+  const baseVersion = settings.match(/name="baseVersion" value="(\d+)"/)[1];
+  await post(path, { baseVersion, action: 'save', 'f:bookingMode': 'whatsapp' });
+  const preview = await text(await req('/book?preview=draft&service=consultation'));
+  const published = await text(await req('/book?service=consultation'));
+  ok('WhatsApp draft disables calendar only for Studio preview', !preview.includes('id="book-cal"') && preview.includes('data-booking-request') && published.includes('id="book-cal"'));
 }
 
 /* ---- 3. edit → draft → preview → publish (homepage heading) ---- */

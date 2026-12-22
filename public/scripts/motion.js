@@ -421,12 +421,10 @@
      the handoff; field values (accents, ampersands, line breaks) are
      URL-encoded for both channels. */
   Array.prototype.slice.call(document.querySelectorAll('form[data-wa-form]')).forEach(function (form) {
-    var channel = 'whatsapp';
-    Array.prototype.slice.call(form.querySelectorAll('button[type=submit][data-channel]')).forEach(function (btn) {
-      btn.addEventListener('click', function () { channel = btn.getAttribute('data-channel') || 'whatsapp'; });
-    });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (form.hasAttribute('data-booking-request') && !form.hasAttribute('data-ready')) return;
+      var channel = e.submitter?.dataset.channel || 'whatsapp';
       if (!form.reportValidity()) return;
       var lines = [form.getAttribute('data-wa-intro') || 'Hello Maison Coiffure,'];
       Array.prototype.slice.call(form.elements).forEach(function (el) {
@@ -461,19 +459,4 @@
       go(base + '?text=' + encodeURIComponent(lines.join('\n')), true);
     });
   });
-
-  /* Service preselection: /book?service=<option value or prefix> selects the
-     matching treatment so a choice made elsewhere (althome finder, treatment
-     pages) survives into the request. */
-  (function () {
-    var sel = document.getElementById('bk-service');
-    if (!sel) return;
-    var want = new URLSearchParams(window.location.search).get('service');
-    if (!want) return;
-    var opts = Array.prototype.slice.call(sel.options);
-    var hit = opts.filter(function (o) { return o.value === want; })[0] ||
-      opts.filter(function (o) { return o.value.indexOf(want) === 0; })[0] ||
-      opts.filter(function (o) { return o.value.toLowerCase().indexOf(want.toLowerCase()) !== -1; })[0];
-    if (hit) { sel.value = hit.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
-  })();
 })();

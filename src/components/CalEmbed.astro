@@ -1,64 +1,79 @@
 ---
-/**
- * Cal.com inline booking embed (official snippet: Cal.com dashboard → event
- * type or profile → Embed → Inline), light theme, Maison Coiffure palette,
- * month view. Used on /book and /contact so both always behave the same.
- * Visitors without JavaScript get a plain link to the Cal.com page.
- *
- * The link comes from Studio → Business details (calLink, default
- * "maisoncoiffure" = https://cal.com/maisoncoiffure). The booking types and
- * their durations are managed in Cal.com itself.
- */
-interface Props {
-  calLink?: string;
-  id?: string;
-}
-const { calLink = 'maisoncoiffure', id = 'mc-cal-inline' } = Astro.props;
-const link = String(calLink).replace(/^https?:\/\/(app\.)?cal\.com\//, '').replace(/^\/+|\/+$/g, '');
-const url = `https://cal.com/${link}`;
-const ns = 'mc';
+interface Props { url?: string }
+const { url } = Astro.props;
 ---
-
-<div class="cal-embed" id={id} data-cal-link={link}>
-  <noscript>
-    <p class="cal-fallback">
-      Book online at <a href={url} rel="noopener">{url.replace('https://', '')}</a>.
-    </p>
-  </noscript>
+<div id="online-booking" hidden={!url}>
+  <button class="btn btn-primary" type="button" id="show-calendar" aria-controls="book-cal" aria-expanded="false" hidden>Choose a time</button>
+  <a id="cal-link" href={url} target="_blank" rel="noopener">Open on Cal.com ↗</a>
+  <div class="cal-embed" id="book-cal" hidden></div>
 </div>
-<p class="cal-fallback-link" style="margin: 10px 0 0; font-size: 0.8125rem; color: var(--muted);">
-  Calendar not showing? <a href={url} rel="noopener">Open the booking page on Cal.com</a>.
-</p>
-
-<script is:inline define:vars={{ link, id, ns }}>
-  (function (C, A, L) {
-    let p = function (a, ar) { a.q.push(ar); };
-    let d = C.document;
-    C.Cal = C.Cal || function () {
-      let cal = C.Cal; let ar = arguments;
-      if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; d.head.appendChild(d.createElement('script')).src = A; cal.loaded = true; }
-      if (ar[0] === L) {
-        const api = function () { p(api, arguments); };
-        const namespace = ar[1];
-        api.q = api.q || [];
-        if (typeof namespace === 'string') { cal.ns[namespace] = cal.ns[namespace] || api; p(cal.ns[namespace], ar); p(cal, ['initNamespace', namespace]); }
-        else p(cal, ar);
-        return;
-      }
-      p(cal, ar);
-    };
-  })(window, 'https://app.cal.com/embed/embed.js', 'init');
-  Cal('init', ns, { origin: 'https://app.cal.com' });
-  Cal.ns[ns]('inline', {
-    elementOrSelector: '#' + id,
-    config: { layout: 'month_view', theme: 'light', useSlotsViewOnSmallScreen: 'true' },
-    calLink: link,
+<script is:inline>
+(() => {
+  const button = document.getElementById('show-calendar');
+  const calendar = document.getElementById('book-cal');
+  const anchor = document.getElementById('cal-link');
+  let sequence = 0;
+  // Use the on-site calendar by default. Keep the hosted link for no JS
+  // or a blocked script, and keep manual requests available in both cases.
+  anchor.hidden = true;
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    if (!anchor.hasAttribute('href')) return;
+    calendar.hidden = !calendar.hidden;
+    button.setAttribute('aria-expanded', String(!calendar.hidden));
+    button.textContent = calendar.hidden ? 'Choose a time' : 'Hide calendar';
+    if (calendar.hidden || calendar.childElementCount) return;
+    const url = new URL(anchor.href);
+    const link = url.pathname.slice(1);
+    const notes = url.searchParams.get('notes');
+    // Give each mount its own target so delayed scripts cannot show an old service.
+    const ns = 'mc' + (++sequence);
+    const target = document.createElement('div');
+    const id = target.id = 'cal-' + ns;
+    calendar.append(target);
+    (function (C, A, L) {
+      let p = function (a, ar) { a.q.push(ar); };
+      let d = C.document;
+      C.Cal = C.Cal || function () {
+        let cal = C.Cal; let ar = arguments;
+        if (!cal.loaded) {
+          cal.ns = {};
+          cal.q = cal.q || [];
+          const script = d.createElement('script');
+          script.src = A;
+          script.onerror = () => { anchor.hidden = false; };
+          d.head.appendChild(script);
+          cal.loaded = true;
+        }
+        if (ar[0] === L) {
+          const api = function () { p(api, arguments); };
+          const namespace = ar[1];
+          api.q = api.q || [];
+          if (typeof namespace === 'string') { cal.ns[namespace] = cal.ns[namespace] || api; p(cal.ns[namespace], ar); p(cal, ['initNamespace', namespace]); }
+          else p(cal, ar);
+          return;
+        }
+        p(cal, ar);
+      };
+    })(window, 'https://app.cal.com/embed/embed.js', 'init');
+    Cal('init', ns, { origin: 'https://app.cal.com' });
+    Cal.ns[ns]('inline', {
+      elementOrSelector: '#' + id,
+      config: { ...(notes ? { notes } : {}), layout: 'month_view', theme: 'light', useSlotsViewOnSmallScreen: 'true' },
+      calLink: link,
+    });
+    const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand-link').trim();
+    Cal.ns[ns]('ui', {
+      theme: 'light',
+      cssVarsPerTheme: { light: { 'cal-brand': brand } },
+      hideEventTypeDetails: false,
+      layout: 'month_view',
+    });
   });
-  const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand-link').trim();
-  Cal.ns[ns]('ui', {
-    theme: 'light',
-    cssVarsPerTheme: { light: { 'cal-brand': brand } },
-    hideEventTypeDetails: false,
-    layout: 'month_view',
-  });
+})();
 </script>
+<style>
+  #cal-link:not([hidden]) { display: inline-block; margin: 14px 12px; text-decoration: underline; }
+  #book-cal { margin-top: 18px; }
+  [hidden] { display: none !important; }
+</style>

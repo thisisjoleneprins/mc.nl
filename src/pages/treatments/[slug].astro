@@ -52,6 +52,10 @@ const panel = t?.lengthPanel ?? 'top';
         {t.lede && <p class="tp-lede">{t.lede}</p>}
         {t.body && <div class="tp-body" set:html={renderRichText(t.body)} />}
 
+        {['colouring', 'highlights-lowlights'].includes(t.slug) && groups.some(g => g.id === 'colour-consultation') && (
+          <p style="margin-top: 24px;"><a class="btn btn-primary" href="/book?service=consultation">Book a free colour consultation</a></p>
+        )}
+
         {t.feature && <Feature feature={t.feature} />}
         {panel === 'top' && <HairLength lengths={rules?.hairLengths ?? []} />}
 

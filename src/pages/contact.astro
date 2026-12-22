@@ -1,14 +1,6 @@
 ---
-/**
- * Contact, new design per the 10 Dec 2026 briefing (canvas board "Contact"):
- * "Say hello" and one intro sentence with a "Book an appointment" button,
- * then a light sand panel with the Cal.com inline booking (same component as
- * /book) and two short guidance lines, then two columns: Contact (WhatsApp,
- * email, Instagram) and Visit (by appointment, address after confirmation,
- * On location). No street address and no phone number as page text.
- */
+import { bookingProfile } from '../lib/booking';
 import Base from '../layouts/Base.astro';
-import CalEmbed from '../components/CalEmbed.astro';
 import { modeOf, sitePub, waLinkFor } from '../lib/pub';
 import { getContent } from '../lib/content';
 
@@ -17,7 +9,7 @@ const page = getContent<any>('page:contact', mode);
 if (!page) Astro.response.status = 404;
 const site = sitePub(mode);
 const email = site.emailGeneral ?? site.email;
-const useCal = site.bookingMode === 'cal';
+const useCal = Boolean(bookingProfile(site));
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -49,10 +41,10 @@ const jsonLd = {
         <section id="book" class="tp-book" aria-labelledby="book-h">
           <div class="tp-book-head">
             <h2 id="book-h">Book an appointment</h2>
-            <p>Monday to Saturday · by appointment only</p>
+            <p>By appointment only</p>
           </div>
           {useCal ? (
-            <CalEmbed calLink={site.calLink ?? 'maisoncoiffure'} id="contact-cal" />
+            <p><a href="/book">Choose your treatments and see available times</a> or send us a request for a personalised appointment.</p>
           ) : (
             <div class="tp-wa-book">
               <p>Send your preferred treatment, hair length and days via WhatsApp, or use the request form. We reply personally to confirm your appointment.</p>
@@ -63,7 +55,7 @@ const jsonLd = {
             </div>
           )}
           <div class="tp-notes2">
-            <p><strong>First colour, highlight or lowlight visit?</strong>{' '}Book the free 15-minute consultation first.</p>
+            <p><strong>First colour, toner or highlights visit?</strong>{' '}<a href="/book?service=consultation">Book the free 15-minute consultation first.</a></p>
             <p><strong>Not sure what to book?</strong>{' '}<a href={waLinkFor(site, 'Hello Maison Coiffure, I am not sure what to book.')} rel="noopener">Send a WhatsApp</a> and I will help you choose.</p>
           </div>
         </section>
@@ -83,7 +75,9 @@ const jsonLd = {
             <h2 id="visit-h">Visit</h2>
             <p class="tp-sec-intro" style="margin-bottom: 0;">
               <strong style="color: var(--ink);">{site.name}</strong>, {site.addressLine}.<br />
-              {page.visitLine ?? 'By appointment only, Monday to Saturday. You receive the exact address when your appointment is confirmed.'}
+              {useCal && page.visitLine === 'By appointment only, Monday to Saturday. You receive the exact address when your appointment is confirmed.'
+              ? 'By appointment only. You receive the exact address when your appointment is confirmed.'
+              : page.visitLine ?? 'By appointment only. You receive the exact address when your appointment is confirmed.'}
             </p>
             <div class="tp-onloc">
               <p><strong>On location</strong></p>

@@ -20,8 +20,9 @@ import {
 import { canPublish } from '../../../lib/auth';
 
 const id = String(Astro.params.id ?? '');
-let rec = getRecord(id);
-if (!rec) return Astro.redirect('/studio');
+const record = getRecord(id);
+if (!record) return Astro.redirect('/studio');
+let rec = record;
 const user = (Astro.locals as any).user;
 const mayPublish = canPublish(user);
 
@@ -243,10 +244,10 @@ const groupOptions = listRecords('service-group').map((g) => ({ value: (g.draft 
           </div>
           <Field path="bookingDays" label="Booking-day hint" value={d.bookingDays} help="The real scheduling constraint, shown only in the booking form's date hint." />
           <Field path="bookingMode" label="How visitors book" value={d.bookingMode ?? 'whatsapp'} widget="select" options={[
-            { value: 'whatsapp', label: 'WhatsApp / email request form (for now)' },
-            { value: 'cal', label: 'Cal.com online booking (once the booking types are set up)' },
-          ]} help="Switches /book and the Contact page between the request form and the Cal.com calendar." />
-          <Field path="calLink" label="Cal.com page" value={d.calLink ?? 'maisoncoiffure'} help="The part after cal.com/, e.g. maisoncoiffure." />
+            { value: 'whatsapp', label: 'WhatsApp / email request form' },
+            { value: 'cal', label: 'Cal.com online booking' },
+          ]} help="Cal.com offers times for matching treatments. Other selections stay available by WhatsApp or email." />
+          <Field path="calLink" label="Cal.com page" value={d.calLink ?? 'maisoncoiffure'} help="Use maisoncoiffure for the verified treatment links. Other profiles use requests only." />
           <Field path="walkIns" label="Walk-ins note" value={d.walkIns} />
           <Field path="onLocationArea" label="On-location area" value={d.onLocationArea} />
         </div>

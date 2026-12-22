@@ -36,7 +36,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const isStudio = path === '/studio' || path.startsWith('/studio/');
   const isStudioApi = path.startsWith('/api/studio/');
   if (isStudio || isStudioApi) {
-    context.response?.headers?.set?.('X-Robots-Tag', 'noindex');
     const open = path === '/studio/login' || path === '/studio/setup';
     if (!user && !open) {
       if ((await userCount()) === 0) return context.redirect('/studio/setup');

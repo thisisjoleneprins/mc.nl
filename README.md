@@ -65,10 +65,22 @@ before uploading.
   `prefers-reduced-motion` shows final states instantly. Both homepage marquees pause on
   hover/focus, have Pause/Play controls, become manual swipe rows on touch and static layouts
   under reduced motion; loop clones are aria-hidden and out of the tab order.
-- Booking/enquiries compose WhatsApp messages to the salon's real number; requests are explicitly
-  not confirmed bookings; colour/highlight/Gracefully Grey are requestable only via their
-  consultations.
+- The booking picker uses the same Studio catalogue for online bookings and requests.
+  First colour, toner and highlights visits route to the free 15-minute consultation.
+  The WhatsApp and email alternatives send requests for personal confirmation.
 - Prices live once in shared records: a Studio price edit updates the treatment page, catalogue,
   homepage previews, booking selector and assistant export together on publish.
 - Only explicitly published content reaches visitors, crawlers, the sitemap and the assistant
   export; drafts, internal notes and unconfirmed brands never leave Studio.
+
+## Booking settings
+
+Studio → Business details → How visitors book controls the calendar. Choose WhatsApp / email and publish to turn off all online appointments. Choose Cal.com and use the profile `maisoncoiffure` to enable the verified event list. An unknown profile falls back to requests.
+
+The booking page and its treatment links use a robots meta tag and an HTTP `X-Robots-Tag` header with `noindex`. Keep `/book` out of the sitemap and allow crawlers to read its directives. Anyone with the link can still visit. Maintain the separate search indexing and Discover settings in Cal.com. The inline embed uses public event links and needs no account password.
+
+The 21 December update enables Cal.com once for the original profile and adds permanent `bookingId` values to Studio service rows. The mapping in `src/lib/booking.ts` uses those IDs in picker order, joined by `+` for bundles. A suffix such as `:Medium` selects a hair length. Each entry records the public event slug and reserved minutes. Compare the published price and treatment time with the defaults in `src/data/services.ts` before booking. The site falls back to requests for an unmatched combination, changed price or duration, or very long hair. To add a route, verify a single continuous slot on the public Cal.com page and check the salon calendar, conflict settings, price, location and confirmation flow before updating the mapping. Keep the calendar in Europe/Amsterdam.
+
+The picker embeds the Cal.com event that matches the website selection. Regular cuts reserve 55 minutes, student and teen cuts 45 each. Show the actual slot before booking. First colour visits always start with the consultation. Returning clients can book an agreed colour or an available bundle. The shared foil and coaching events receive the agreed treatment in the notes. The 135-minute Colour & Coach slot covers roots, all-over semi-permanent colour or short permanent colour.
+
+Leave unmatched services and combinations on requests until matching events exist. These include standalone massages, recovery programmes, standalone coaching and intake, full-head foils, longer cap highlights and semi-permanent colour on ends only. Cal.com’s quarter-head foils and 45-minute coaching upgrade have no corresponding website options.

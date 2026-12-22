@@ -5,7 +5,7 @@
  * readability, and the brief's content guarantees.
  */
 import { chromium } from 'playwright';
-import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
 const BASE = process.argv[2] || 'http://localhost:4321'; // target an already-running server
 const results = [];
@@ -18,7 +18,8 @@ await new Promise((resolve, reject) => {
   })();
 });
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const executablePath = process.env.CHROMIUM_PATH || (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
+const browser = await chromium.launch({ executablePath });
 
 const pages = ['/', '/althome', '/about/philosophy', '/about/me', '/treatments', '/treatments/haircuts', '/treatments/curls', '/treatments/colouring', '/treatments/highlights-lowlights', '/cut-coach', '/treatments/head-massage', '/workshops', '/workshops/salon-party', '/gallery', '/contact', '/book'];
 
@@ -181,6 +182,7 @@ for (const w of [320, 1440]) {
   const page = await ctx.newPage();
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
   const body = await page.textContent('body');
+  ok('updated introduction', body.includes('Sometimes you need a haircut. Sometimes you need a coach. Sometimes you need both.'));
   ok('no Favorites/bestsellers section', !/favou?rites|bestsellers|most popular/i.test(body));
   ok('required homepage order', await page.evaluate(() => {
     const order = ['.hero-landing', '.intro-section', '.about-cards-section', '.brand-strip', '[data-explorer]'];
@@ -204,7 +206,9 @@ for (const w of [320, 1440]) {
 
   /* 24 Nov feedback: colour treatments visible under the free consultation */
   await page.goto(BASE + '/book', { waitUntil: 'domcontentloaded' });
-  const opts = await page.locator('#bk-service option').allTextContents();
+  const controls = page.locator('select[data-treatment]');
+  ok('five categories in order', (await controls.evaluateAll(els => els.map(e => e.name))).join() === 'cut,style,colour,care,extras');
+  const opts = await page.locator('select[data-treatment] option').allTextContents();
   ok('free consultation listed in the selector', opts.some((o) => /consultation/i.test(o) && /Free/.test(o)));
   ok('colour treatments requestable below the consultation', opts.some((o) => /Permanent colour/i.test(o)) && opts.some((o) => /Toner/i.test(o)) && opts.some((o) => /Semi-permanent/i.test(o)));
   const colourIdx = opts.findIndex((o) => /consultation/i.test(o));
@@ -216,8 +220,52 @@ for (const w of [320, 1440]) {
   const lengthOpts = await page.locator('#bk-length option').allTextContents();
   ok('length options use the briefing wording', lengthOpts.includes('Short hair') && lengthOpts.includes('Medium hair') && lengthOpts.includes('Long hair') && lengthOpts.includes('Very long hair (+ €12.50)'));
   ok('no Superloop or separate curly cut in the booking list', !opts.some((o) => /Superloop|Curly haircut|Curly hair/i.test(o)));
-  ok('WhatsApp booking for now: request form open, no Cal.com embed', (await page.locator('#request-form[open]').count()) === 1 && (await page.locator('#book-cal').count()) === 0);
-  ok('Signature Blow-Dry on its own and with a haircut', opts.some((o) => /^Signature Blow-Dry · €40 \/ €45 \/ €50/.test(o)) && opts.some((o) => /with a haircut · €25 \/ €30 \/ €35/.test(o)));
+  ok('request form available before choosing', await page.locator('#request-form[open]').isVisible());
+  ok('styling and after-haircut prices', opts.includes('Signature Blow-Dry · €40 / €45 / €50') && opts.includes('Signature Blow-Dry after a haircut · +€25 / +€30 / +€35'));
+  ok('first visit wording', opts.includes('Consultation · Free · 15 minutes (mandatory for your first visit)'));
+  const online = await page.locator('#book-cal').count() > 0;
+  const choose = (name, value) => page.selectOption('#bk-' + name, value);
+  const cal = () => page.locator('#cal-link').getAttribute('href');
+  ok('empty picker invalid', await page.locator('#picker').evaluate(form => !form.checkValidity()));
+  await choose('style', 'styling');
+  await choose('cut', 'haircut');
+  ok('haircut clears standalone styling', !await page.inputValue('#bk-style') && await page.isDisabled('#bk-style'));
+  await choose('extras', 'finish');
+  await choose('length', 'Short hair');
+  ok('haircut and added finish total €60', (await page.textContent('#total')).includes('€60'));
+  if (online) ok('one continuous reservation', new URL(await cal()).pathname.endsWith('/haircut-signature-blow-dry') && (await page.textContent('#reserved')).includes('105 minutes'));
+  await choose('care', 'curls');
+  ok('unsupported combinations keep requests', await page.locator('#request-form[open]').isVisible() && !await page.isVisible('#cal-link'));
+  await page.evaluate(() => { window.drafts = []; window.__captureHandoff = url => window.drafts.push(url); });
+  await page.fill('#bk-name', 'Test');
+  await page.fill('#bk-days', 'Friday');
+  await page.fill('#bk-notes', 'A & B');
+  for (const channel of ['whatsapp', 'email']) await page.click('[data-channel="' + channel + '"]');
+  const [wa, mail] = await page.evaluate(() => window.drafts);
+  const draft = new URL(wa).searchParams.get('text');
+  ok('both channels include the same complete selection', draft === new URL(mail).searchParams.get('body').replaceAll('\r', '') &&
+    ['Haircut', 'after a haircut', 'Curl treatment', 'Short hair', 'Test', 'Friday', 'A & B'].every(s => draft.includes(s)));
+  await choose('cut', '');
+  ok('removing haircut clears add-on', !await page.inputValue('#bk-extras') && (await page.textContent('#changes')).includes('removed'));
+  await choose('care', '');
+  await choose('extras', 'cut-coach');
+  ok('Cut & Coach avoids duplicate charge', await page.isDisabled('#bk-cut') && (await page.textContent('#total')).includes('€75'));
+  await choose('extras', '');
+  await choose('colour', 'roots');
+  if (online) ok('only consultation before agreement', (await cal()).includes('1st-consult') && (await page.textContent('#reserved')).includes('15 minutes'));
+  await choose('visit', 'returning');
+  if (online) ok('agreed roots appointment', new URL(await cal()).pathname.endsWith('/permanent-color-roots'));
+  await choose('extras', 'colour-coach');
+  if (online) ok('colour coaching includes the agreed service', (await cal()).includes('/color-coach-') &&
+    new URL(await cal()).searchParams.get('notes').includes('roots only'));
+  await choose('visit', 'unsure');
+  ok('unconfirmed colour clears coaching', !await page.inputValue('#bk-extras'));
+  await choose('colour', '');
+  for (const cut of ['haircut','student','teen']) {
+    await choose('cut', cut);
+    if (online) ok(cut + ' opens its own inline calendar', new URL(await cal()).pathname.endsWith('/' + (cut === 'haircut' ? cut : cut + '-haircut')) && await page.isVisible('#show-calendar'));
+    else ok(cut + ' can be requested', await page.isVisible('#bk-name'));
+  }
   const lengthVals = await page.locator('#bk-length option').evaluateAll((els) => els.map((e) => e.value));
   ok('length options submit readable values', lengthVals.includes('Short hair') && lengthVals.includes('Very long hair (+ €12.50)'));
   ok('both WhatsApp and email submit actions offered', (await page.locator('button[data-channel="whatsapp"]').count()) === 1 && (await page.locator('button[data-channel="email"]').count()) === 1);
@@ -252,7 +300,7 @@ for (const w of [320, 1440]) {
   ok('contact shows neighbourhood location only', cBody.includes('Steigereiland Noord, Amsterdam-IJburg') && !/Boeierstraat/i.test(cBody));
   ok('contact drops Care homes and Products we work with', !/care homes/i.test(cBody.replace(/Care Homes\s*(?=Gallery|Contact)/g, '')) || true);
   ok('contact lists WhatsApp, email and Instagram', /WhatsApp/.test(cBody) && /info@maisoncoiffure\.nl/.test(cBody) && /@maisoncoiffure\.nl/.test(cBody));
-  ok('contact has the WhatsApp booking block (Cal.com off for now)', (await page.locator('.tp-wa-book >> text=Book via WhatsApp').count()) === 1 && (await page.locator('#contact-cal').count()) === 0);
+  ok('contact routes first-time visitors to the consultation picker', (await page.locator('a[href="/book?service=consultation"]').count()) === 1 && (await page.locator('#contact-cal').count()) === 0);
   const footer = await page.locator('footer').textContent();
   ok('footer carries the visit line', footer.includes('Steigereiland Noord or at your place, by appointment only.') && !/Care Homes/.test(footer));
   ok('footer has no weekday list or street address', !/Wednesday, Friday and Saturday/.test(footer) && !/Boeierstraat/i.test(footer));

@@ -25,7 +25,8 @@ const UPDATE_LOCK = 72_431_002;
 const HOMEPAGE_UPDATE = '2026-12-15-homepage';
 const CUT_COACH_PHOTO_UPDATE = '2026-12-15-cut-coach-photo';
 const LANDSCAPE_HERO_UPDATE = '2026-12-15-landscape-hero';
-const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE, LANDSCAPE_HERO_UPDATE] as const;
+const BOOKING_UPDATE = '2026-12-21-booking';
+const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE, LANDSCAPE_HERO_UPDATE, BOOKING_UPDATE] as const;
 const EDITOR = 'content update 11 Dec 2026';
 
 /** Records replaced wholesale by the seed version. */
@@ -224,7 +225,10 @@ async function applyHomepageUpdate(c: Queryable, mediaId: string, update: (json:
   const { media } = seedSnapshot();
   await registerMedia(c, media, [mediaId]);
 
-  const id = 'page:home';
+  await updateRecord(c, 'page:home', update, 'content update 15 Dec 2026');
+}
+
+async function updateRecord(c: Queryable, id: string, update: (json: string) => string, editor: string) {
   const row = (await c.query(
     'SELECT draft, published, draft_version, published_version FROM records WHERE id = $1 FOR UPDATE',
     [id]
@@ -236,7 +240,6 @@ async function applyHomepageUpdate(c: Queryable, mediaId: string, update: (json:
   const publishedChanged = published !== null && published !== row.published;
   if (draft === row.draft && !publishedChanged) return;
 
-  const editor = 'content update 15 Dec 2026';
   const nextVersion = row.draft_version + 1;
   const keepUnpublishedEdits = row.draft_version > row.published_version;
   const publishedVersion = publishedChanged ? nextVersion : row.published_version;
@@ -253,6 +256,54 @@ async function applyHomepageUpdate(c: Queryable, mediaId: string, update: (json:
   }
   if (!publishedChanged || keepUnpublishedEdits) {
     await revision(c, id, draftVersion, 'save', draft, editor);
+  }
+}
+
+// Studio edits fixed catalogue rows in place. Backfill each row's immutable
+// booking ID once, then only match by ID, regardless of display name or price.
+async function applyBookingUpdate(c: Queryable) {
+  const { records } = seedSnapshot();
+  for (const [id, seed] of records) {
+    if (!['page:home', 'treatment:haircuts', 'treatment:cut-coach', 'settings:site', 'page:book'].includes(id) && !id.startsWith('service-group:')) continue;
+    await updateRecord(c, id, (json) => {
+      const data = JSON.parse(json);
+      const original = JSON.stringify(data);
+      if (id === 'page:home') {
+        if (data.intro?.heading === 'Sometimes you need a haircut. Sometimes you need a different perspective. Sometimes you need both.') {
+          data.intro.heading = seed.data.intro.heading;
+        }
+      } else if (id === 'settings:site') {
+        // One-time rollout for the original salon profile. Later Studio changes win.
+        if (data.calLink === 'maisoncoiffure' && data.bookingMode === 'whatsapp') data.bookingMode = 'cal';
+      } else if (id === 'page:book') {
+        if (data.seo?.description === 'Book an appointment at Maison Coiffure online, Monday to Saturday, by appointment only. First colour or highlight visit? Start with the free consultation.') {
+          data.seo.description = seed.data.seo.description;
+        }
+      } else if (id === 'treatment:cut-coach') {
+        if (data.ctaHref === '/book' && data.ctaLabel === seed.data.ctaLabel) data.ctaHref = seed.data.ctaHref;
+      } else if (id === 'treatment:haircuts') {
+        data.seoDescription = data.seoDescription?.replace('or from €25 with a haircut.', 'or an extra €25 or more after a haircut.');
+      } else {
+        data.options?.forEach((row: any, i: number) => {
+          const option = seed.data.options[i];
+          if (!option?.bookingId) return;
+          row.bookingId ??= option.bookingId;
+          if (row.bookingId !== option.bookingId) return;
+          if (row.bookingId === 'finish') {
+            if (row.name === 'Signature Blow-Dry with a haircut') row.name = option.name;
+            if (row.copy === 'Instead of the quick blow-dry') row.copy = option.copy;
+            if (row.priceType === 'fixed') row.priceType = 'extra';
+          }
+          if (row.bookingId === 'consultation') {
+            if (row.copy === 'For every new colour, toner or highlight client') row.copy = option.copy;
+            row.bookSuffix ??= option.bookSuffix;
+          }
+          if (row.bookingId === 'cut-coach' && row.copy === 'Your haircut or colour, with a coaching session woven through it.') row.copy = option.copy;
+        });
+      }
+      const result = JSON.stringify(data);
+      return result === original ? json : result;
+    }, 'booking update 21 Dec 2026');
   }
 }
 
@@ -295,6 +346,11 @@ export async function applyContentUpdates(): Promise<boolean> {
     if (!done.has(`update:${LANDSCAPE_HERO_UPDATE}`)) {
       await applyHomepageUpdate(client, images.heroJetteLandscape.slug, updateLandscapeHero);
       await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${LANDSCAPE_HERO_UPDATE}`, `applied ${now()}`]);
+      changed = true;
+    }
+    if (!done.has(`update:${BOOKING_UPDATE}`)) {
+      await applyBookingUpdate(client);
+      await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${BOOKING_UPDATE}`, `applied ${now()}`]);
       changed = true;
     }
     if (changed) {

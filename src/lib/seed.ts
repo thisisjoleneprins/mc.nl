@@ -230,7 +230,7 @@ function collectSeed(): void {
   /* Treatment pages, new design (10 Dec 2026 briefing + design canvas). */
   t('haircuts', {
     title: 'Haircuts', metaTitle: 'Haircuts and Signature Blow-Dry',
-    seoDescription: 'Haircuts at Maison Coiffure: €35 at every length, student haircut €30, teen haircut €25, including consultation, wash and quick blow-dry. Curly cuts at the same price. Signature Blow-Dry from €40, or from €25 with a haircut.',
+    seoDescription: 'Haircuts at Maison Coiffure: €35 at every length, student haircut €30, teen haircut €25, including consultation, wash and quick blow-dry. Curly cuts at the same price. Signature Blow-Dry from €40, or an extra €25 or more after a haircut.',
     eyebrow: 'Treatments',
     lede: 'Great hair is about the right shape, movement and attention to detail.',
     media: 'ladies-blowdry',
@@ -412,7 +412,7 @@ _"You don't need a crisis. You do need a question, or to be willing to find one.
     priceBook: { label: 'Book', href: '/book', note: 'In English or Dutch' },
     showCancellation: true,
     ctaLabel: 'Book a Cut & Coach appointment',
-    ctaHref: '/book',
+    ctaHref: '/book?service=cut-coach',
     waMessage: 'Hello Maison Coiffure, I would like to book a Cut & Coach appointment.',
   });
 
@@ -465,7 +465,7 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
   });
 
   /* ---- pages ---- */
-  const quote = 'Sometimes you need a haircut. Sometimes you need a different perspective. Sometimes you need both.';
+  const quote = 'Sometimes you need a haircut. Sometimes you need a coach. Sometimes you need both.';
 
   seedRecord('page:home', 'page', 'Home', {
     slug: '', template: 'home',
@@ -670,7 +670,7 @@ Every corporate enquiry is quoted personally. Tell us about your organisation, l
 
   seedRecord('page:book', 'page', 'Book an appointment', {
     slug: 'book', template: 'book', eyebrow: 'Book',
-    seo: { title: 'Book an appointment', description: 'Book an appointment at Maison Coiffure online, Monday to Saturday, by appointment only. First colour or highlight visit? Start with the free consultation.' },
+    seo: { title: 'Book an appointment', description: 'Choose your treatments and book an appointment at Maison Coiffure. For your first colour, toner or highlights visit, start with a free 15-minute consultation.' },
     heading: 'Book an appointment',
     lede: '',
     afterEmbed: 'First colour or highlight visit, or a question?',

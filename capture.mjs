@@ -81,7 +81,7 @@ const VIEWS = [
     id: 'book', url: '/book', shots: async (page, tag) => {
       await warm(page);
       await page.screenshot({ path: `${OUT}/book-full--${tag}.png`, fullPage: true });
-      await page.evaluate(() => document.querySelector('#bk-service')?.scrollIntoView({ behavior: 'instant', block: 'center' }));
+      await page.evaluate(() => document.querySelector('#bk-cut')?.scrollIntoView({ behavior: 'instant', block: 'center' }));
       await page.waitForTimeout(400);
       await page.screenshot({ path: `${OUT}/book-form--${tag}.png` });
       // hair-length control + any adjacent help
@@ -94,9 +94,9 @@ const VIEWS = [
       await page.screenshot({ path: `${OUT}/book-submit--${tag}.png` });
       // record the full selector contents as a rendered list (native popup can't be screenshotted)
       const options = await page.evaluate(() => {
-        const sel = document.querySelector('#bk-service'); if (!sel) return [];
-        return [...sel.querySelectorAll('optgroup, option')].map((el) =>
-          el.tagName === 'OPTGROUP' ? `## ${el.label}` : `- ${el.textContent.trim()}`);
+        return [...document.querySelectorAll('[data-treatment]')].flatMap(sel => [
+          '## ' + sel.labels[0].textContent, ...[...sel.options].map(o => '- ' + o.textContent.trim())
+        ]);
       });
       writeFileSync(`${OUT}/book-selector-options--${tag}.txt`, options.join('\n'));
     },

@@ -22,6 +22,7 @@
 export type PriceType = 'fixed' | 'from' | 'quote' | 'consultation' | 'extra';
 
 export interface ServiceOption {
+  bookingId?: string; // Stable across Studio price and copy changes
   name: string;
   copy?: string;
   priceType: PriceType;
@@ -97,7 +98,7 @@ export function priceSummary(o: ServiceOption): string {
   if (!o.byLength) return priceLabel(o);
   const amounts = LENGTHS.map((l) => (o as any)[`amount${l.key}`]).filter((a) => a != null) as number[];
   if (!amounts.length) return 'Personal quotation';
-  const list = amounts.map(euro).join(' / ');
+  const list = amounts.map(n => (o.priceType === 'extra' ? '+' : '') + euro(n)).join(' / ');
   return o.priceType === 'from' ? `From ${list}` : list;
 }
 
@@ -111,9 +112,9 @@ export const haircuts: ServiceGroup = {
   sharedCopy: 'Every haircut includes a personal consultation, hair wash, haircut and quick blow-dry, created to suit you, your hair and your personality.',
   singleHead: true,
   options: [
-    { name: 'Haircut', copy: 'Consultation, wash, cut and quick blow-dry', priceType: 'fixed', amount: 35, duration: HAIRCUT_TIME },
-    { name: 'Student haircut', copy: 'With a valid student card', priceType: 'fixed', amount: 30, duration: HAIRCUT_TIME },
-    { name: 'Teen haircut', copy: 'Ages 12 to 17. Haircuts are for ages 12 and up.', priceType: 'fixed', amount: 25, duration: HAIRCUT_TIME },
+    { bookingId: 'haircut', name: 'Haircut', copy: 'Consultation, wash, cut and quick blow-dry', priceType: 'fixed', amount: 35, duration: HAIRCUT_TIME },
+    { bookingId: 'student', name: 'Student haircut', copy: 'With a valid student card', priceType: 'fixed', amount: 30, duration: HAIRCUT_TIME },
+    { bookingId: 'teen', name: 'Teen haircut', copy: 'Ages 12 to 17. Haircuts are for ages 12 and up.', priceType: 'fixed', amount: 25, duration: HAIRCUT_TIME },
     { name: 'Extra thick and/or very long hair', copy: 'When your hair needs noticeably more time. Always discussed before we begin.', priceType: 'extra', amount: 12.5, notBookable: true },
   ],
   notes: [
@@ -140,8 +141,8 @@ export const signatureBlowDry: ServiceGroup = {
   options: [
     /* 13 Dec 2026 (Jolene): €25/€30/€35 are the prices when added to a
        haircut; a Signature Blow-Dry on its own is €15 more. */
-    { name: 'Signature Blow-Dry', copy: 'On its own: washed and styled with volume, smoothness or movement', priceType: 'fixed', duration: '45 min', byLength: true, amountShort: 40, amountMedium: 45, amountLong: 50 },
-    { name: 'Signature Blow-Dry with a haircut', copy: 'Instead of the quick blow-dry', priceType: 'fixed', duration: '+ 15 min', byLength: true, amountShort: 25, amountMedium: 30, amountLong: 35 },
+    { bookingId: 'styling', name: 'Signature Blow-Dry', copy: 'On its own: washed and styled with volume, smoothness or movement', priceType: 'fixed', duration: '45 min', byLength: true, amountShort: 40, amountMedium: 45, amountLong: 50 },
+    { bookingId: 'finish', name: 'Signature Blow-Dry after a haircut', copy: 'Added to the haircut price in place of the quick blow-dry', priceType: 'extra', duration: '+ 15 min', byLength: true, amountShort: 25, amountMedium: 30, amountLong: 35 },
   ],
   notes: ['Added to a haircut, a Signature Blow-Dry takes about 15 minutes longer than the quick blow-dry.'],
 };
@@ -156,7 +157,7 @@ export const colourConsultation: ServiceGroup = {
   sharedCopy:
     "New to Maison Coiffure and would like a colour, toner or highlight treatment? A free 15-minute consultation comes first. We discuss your hair history and wishes, analyse your hair's condition and natural tones, and agree the treatment, timing and estimated price before anything touches your hair. In person is preferred for complex colours, highlights, damaged hair, colour corrections and major changes. A remote consultation by video or telephone is sometimes possible, supported by clear photographs taken in natural daylight.",
   options: [
-    { name: 'Consultation', copy: 'For every new colour, toner or highlight client', priceType: 'fixed', amount: 0, duration: '15 min' },
+    { bookingId: 'consultation', name: 'Consultation', copy: 'Mandatory for your first colour, toner or highlights visit', bookSuffix: '15 minutes (mandatory for your first visit)', priceType: 'fixed', amount: 0, duration: '15 min' },
   ],
 };
 
@@ -167,8 +168,8 @@ export const permanentColour: ServiceGroup = {
     'Permanent colour gives lasting change and grey coverage. It may lighten untreated natural hair within technical limits, assessed first during the consultation.',
   headLabel: 'Service',
   options: [
-    { name: 'Permanent colour, roots only', copy: 'Visible regrowth, standard amount', priceType: 'from', amount: 49, duration: '1 h 30, all lengths' },
-    { name: 'Permanent colour, roots to ends', copy: 'All-over colour and grey coverage', priceType: 'from', byLength: true, amountShort: 59, amountMedium: 69, amountLong: 79, durationShort: '1 h 45', durationMedium: '2 h', durationLong: '2 h 15' },
+    { bookingId: 'roots', name: 'Permanent colour, roots only', copy: 'Visible regrowth, standard amount', priceType: 'from', amount: 49, duration: '1 h 30, all lengths' },
+    { bookingId: 'permanent', name: 'Permanent colour, roots to ends', copy: 'All-over colour and grey coverage', priceType: 'from', byLength: true, amountShort: 59, amountMedium: 69, amountLong: 79, durationShort: '1 h 45', durationMedium: '2 h', durationLong: '2 h 15' },
   ],
 };
 
@@ -178,8 +179,8 @@ export const semiPermanentColour: ServiceGroup = {
   sharedCopy: 'Semi-permanent colour adds noticeable tone and depth and fades gradually with washing.',
   headLabel: 'Service',
   options: [
-    { name: 'Semi-permanent colour, all-over', copy: 'Tone, depth and an even, glossy finish', priceType: 'from', byLength: true, amountShort: 45, amountMedium: 55, amountLong: 65, durationShort: '1 h 15', durationMedium: '1 h 30', durationLong: '1 h 45' },
-    { name: 'Semi-permanent colour, mid-lengths and ends', copy: 'Refreshes faded lengths, roots untouched', priceType: 'from', byLength: true, amountShort: 39, amountMedium: 49, amountLong: 59, durationShort: '1 h', durationMedium: '1 h 15', durationLong: '1 h 30' },
+    { bookingId: 'semi', name: 'Semi-permanent colour, all-over', copy: 'Tone, depth and an even, glossy finish', priceType: 'from', byLength: true, amountShort: 45, amountMedium: 55, amountLong: 65, durationShort: '1 h 15', durationMedium: '1 h 30', durationLong: '1 h 45' },
+    { bookingId: 'semi-ends', name: 'Semi-permanent colour, mid-lengths and ends', copy: 'Refreshes faded lengths, roots untouched', priceType: 'from', byLength: true, amountShort: 39, amountMedium: 49, amountLong: 59, durationShort: '1 h', durationMedium: '1 h 15', durationLong: '1 h 30' },
   ],
 };
 
@@ -189,7 +190,7 @@ export const toner: ServiceGroup = {
   sharedCopy: 'A toner makes the softest adjustment, and is already included with every highlight treatment.',
   headLabel: 'Service',
   options: [
-    { name: 'Toner', copy: 'Adjusts tone, neutralises warmth, refreshes shine', priceType: 'from', byLength: true, amountShort: 30, amountMedium: 40, amountLong: 50, durationShort: '1 h', durationMedium: '1 h 15', durationLong: '1 h 30' },
+    { bookingId: 'toner', name: 'Toner', copy: 'Adjusts tone, neutralises warmth, refreshes shine', priceType: 'from', byLength: true, amountShort: 30, amountMedium: 40, amountLong: 50, durationShort: '1 h', durationMedium: '1 h 15', durationLong: '1 h 30' },
   ],
 };
 
@@ -200,9 +201,9 @@ export const foilHighlights: ServiceGroup = {
   headLabel: 'Foil highlights',
   copyInRows: true,
   options: [
-    { name: 'Half head', copy: 'Crown, parting and visible upper sections', priceType: 'from', byLength: true, amountShort: 95, amountMedium: 110, amountLong: 125, durationShort: '2 h 05', durationMedium: '2 h 20', durationLong: '2 h 35' },
-    { name: 'Three-quarter head', copy: 'Most of the head including the sides, with natural depth underneath', priceType: 'from', byLength: true, amountShort: 120, amountMedium: 135, amountLong: 150, durationShort: '2 h 35', durationMedium: '2 h 50', durationLong: '3 h 05' },
-    { name: 'Full head', copy: 'Throughout the entire head for all-over brightness', priceType: 'from', byLength: true, amountShort: 145, amountMedium: 165, amountLong: 185, durationShort: '2 h 50', durationMedium: '3 h 20', durationLong: '3 h 50' },
+    { bookingId: 'foil-half', name: 'Half head', copy: 'Crown, parting and visible upper sections', priceType: 'from', byLength: true, amountShort: 95, amountMedium: 110, amountLong: 125, durationShort: '2 h 05', durationMedium: '2 h 20', durationLong: '2 h 35' },
+    { bookingId: 'foil-three-quarter', name: 'Three-quarter head', copy: 'Most of the head including the sides, with natural depth underneath', priceType: 'from', byLength: true, amountShort: 120, amountMedium: 135, amountLong: 150, durationShort: '2 h 35', durationMedium: '2 h 50', durationLong: '3 h 05' },
+    { bookingId: 'foil-full', name: 'Full head', copy: 'Throughout the entire head for all-over brightness', priceType: 'from', byLength: true, amountShort: 145, amountMedium: 165, amountLong: 185, durationShort: '2 h 50', durationMedium: '3 h 20', durationLong: '3 h 50' },
   ],
 };
 
@@ -214,8 +215,8 @@ export const capHighlights: ServiceGroup = {
   headLabel: 'Cap highlights',
   copyInRows: true,
   options: [
-    { name: 'Partial', copy: 'Part of the cap, for a subtle scattering of highlights', priceType: 'from', byLength: true, amountShort: 75, amountMedium: 85, amountLong: null, durationShort: '1 h 45', durationMedium: '2 h' },
-    { name: 'Full', copy: 'The entire cap, for a fuller and brighter effect', priceType: 'from', byLength: true, amountShort: 85, amountMedium: 95, amountLong: null, durationShort: '2 h', durationMedium: '2 h 30' },
+    { bookingId: 'cap-partial', name: 'Partial', copy: 'Part of the cap, for a subtle scattering of highlights', priceType: 'from', byLength: true, amountShort: 75, amountMedium: 85, amountLong: null, durationShort: '1 h 45', durationMedium: '2 h' },
+    { bookingId: 'cap-full', name: 'Full', copy: 'The entire cap, for a fuller and brighter effect', priceType: 'from', byLength: true, amountShort: 85, amountMedium: 95, amountLong: null, durationShort: '2 h', durationMedium: '2 h 30' },
   ],
 };
 
@@ -226,7 +227,7 @@ export const hairCare: ServiceGroup[] = [
     sharedCopy: 'Restores moisture, softness and manageability and helps reduce breakage. Existing split ends can only be removed by trimming.',
     headLabel: 'Treatment',
     options: [
-      { name: 'Nourishing hair treatment', copy: 'Restores moisture, softness and manageability, helps reduce breakage', priceType: 'from', byLength: true, amountShort: 35, amountMedium: 45, amountLong: 55, durationShort: '45 min', durationMedium: '1 h', durationLong: '1 h 15' },
+      { bookingId: 'nourish', name: 'Nourishing hair treatment', copy: 'Restores moisture, softness and manageability, helps reduce breakage', priceType: 'from', byLength: true, amountShort: 35, amountMedium: 45, amountLong: 55, durationShort: '45 min', durationMedium: '1 h', durationLong: '1 h 15' },
     ],
   },
   {
@@ -235,7 +236,7 @@ export const hairCare: ServiceGroup[] = [
     sharedCopy: 'Hydrates, reduces frizz and supports your natural curl pattern, without weighing curls down.',
     headLabel: 'Treatment',
     options: [
-      { name: 'Curl treatment', copy: 'Hydrates, reduces frizz and supports your natural curl pattern, without weighing curls down', priceType: 'from', byLength: true, amountShort: 39, amountMedium: 49, amountLong: 59, durationShort: '45 min', durationMedium: '1 h', durationLong: '1 h 15' },
+      { bookingId: 'curls', name: 'Curl treatment', copy: 'Hydrates, reduces frizz and supports your natural curl pattern, without weighing curls down', priceType: 'from', byLength: true, amountShort: 39, amountMedium: 49, amountLong: 59, durationShort: '45 min', durationMedium: '1 h', durationLong: '1 h 15' },
     ],
   },
   {
@@ -244,7 +245,7 @@ export const hairCare: ServiceGroup[] = [
     sharedCopy: 'Bond repair for weakened, coloured, lightened or chemically treated hair.',
     headLabel: 'Treatment',
     options: [
-      { name: 'WellaPlex', copy: 'Bond repair for weakened, coloured, lightened or chemically treated hair', priceType: 'from', byLength: true, amountShort: 49, amountMedium: 59, amountLong: 69, durationShort: '1 h', durationMedium: '1 h', durationLong: '1 h 15' },
+      { bookingId: 'wellaplex', name: 'WellaPlex', copy: 'Bond repair for weakened, coloured, lightened or chemically treated hair', priceType: 'from', byLength: true, amountShort: 49, amountMedium: 59, amountLong: 69, durationShort: '1 h', durationMedium: '1 h', durationLong: '1 h 15' },
     ],
   },
 ];
@@ -258,9 +259,9 @@ export const recoveryProgramme: ServiceGroup = {
   durationInHead: true,
   copyInRows: true,
   options: [
-    { name: 'Single session', copy: "One intensive session for the hair's current condition", priceType: 'fixed', duration: '2 h', byLength: true, amountShort: 109, amountMedium: 119, amountLong: 129 },
-    { name: 'Three sessions', copy: 'Improves condition, strength and manageability over time. Save €28', priceType: 'fixed', duration: '3 × 2 h', byLength: true, amountShort: 299, amountMedium: 329, amountLong: 359 },
-    { name: 'Five sessions', copy: 'Longer-term care, each session building on the last. Save up to €76', priceType: 'fixed', duration: '5 × 2 h', byLength: true, amountShort: 479, amountMedium: 519, amountLong: 569 },
+    { bookingId: 'recovery', name: 'Single session', copy: "One intensive session for the hair's current condition", priceType: 'fixed', duration: '2 h', byLength: true, amountShort: 109, amountMedium: 119, amountLong: 129 },
+    { bookingId: 'recovery-three', name: 'Three sessions', copy: 'Improves condition, strength and manageability over time. Save €28', priceType: 'fixed', duration: '3 × 2 h', byLength: true, amountShort: 299, amountMedium: 329, amountLong: 359 },
+    { bookingId: 'recovery-five', name: 'Five sessions', copy: 'Longer-term care, each session building on the last. Save up to €76', priceType: 'fixed', duration: '5 × 2 h', byLength: true, amountShort: 479, amountMedium: 519, amountLong: 569 },
   ],
 };
 
@@ -292,8 +293,8 @@ export const headMassage: ServiceGroup = {
   title: 'Indian Head Massage',
   sharedCopy: 'A relaxing massage for the scalp, temples, neck and upper shoulders that releases tension and creates a deep sense of calm.',
   options: [
-    { name: 'Indian Head Massage', priceType: 'fixed', amount: 39, duration: '30 min' },
-    { name: 'Extended Indian Head Massage', copy: 'More time for the scalp, temples, neck and shoulders', priceType: 'fixed', amount: 55, duration: '45 min' },
+    { bookingId: 'massage', name: 'Indian Head Massage', priceType: 'fixed', amount: 39, duration: '30 min' },
+    { bookingId: 'massage-extended', name: 'Extended Indian Head Massage', copy: 'More time for the scalp, temples, neck and shoulders', priceType: 'fixed', amount: 55, duration: '45 min' },
   ],
 };
 
@@ -310,15 +311,15 @@ export const coaching: ServiceGroup = {
     'A real coaching session, in a place you might not expect. Your haircut or colour, with a coaching session woven through it — or a separate session without the scissors, if you prefer. Normal empathy, listening and personal attention remain part of every hair appointment and are never charged as coaching unless you have explicitly booked a coaching service.',
   options: [
     {
-      name: 'Cut & Coach',
-      copy: 'Your haircut or colour, with a coaching session woven through it.',
+      bookingId: 'cut-coach', name: 'Cut & Coach',
+      copy: 'Includes your haircut and 30 minutes of coaching.',
       priceType: 'fixed',
       amount: 75,
       duration: '1 h 30 to 2 h',
       bookSuffix: 'English or Dutch',
     },
     {
-      name: 'Colour & Coach',
+      bookingId: 'colour-coach', name: 'Colour & Coach',
       copy: 'Colour and coaching go well together: there is more time.',
       priceType: 'extra',
       amount: 40,
@@ -327,7 +328,7 @@ export const coaching: ServiceGroup = {
       bookSuffix: 'English or Dutch',
     },
     {
-      name: 'Coaching session',
+      bookingId: 'coaching', name: 'Coaching session',
       copy: 'A separate session at the home salon, at your place or online, without the scissors: no haircut or treatment, just full attention. A separate session costs more because it is more intensive: an hour or more of undivided attention, without the scissors.',
       priceType: 'fixed',
       amount: 95,
@@ -335,7 +336,7 @@ export const coaching: ServiceGroup = {
       bookSuffix: 'English or Dutch',
     },
     {
-      name: 'Intake',
+      bookingId: 'intake', name: 'Intake',
       copy: 'A free first conversation to see whether coaching suits you. During your haircut, online or in person: no scissors needed.',
       priceType: 'fixed',
       amount: 0,

@@ -4,8 +4,7 @@
  * immediately; Studio and previews are never listed.
  */
 import type { APIRoute } from 'astro';
-import { listRecords, getRecord } from '../lib/content';
-import { getContent } from '../lib/content';
+import { listRecords, getContent } from '../lib/content';
 
 export const GET: APIRoute = () => {
   const site = getContent<any>('settings:site', 'published') ?? getContent<any>('settings:site', 'draft');
@@ -19,9 +18,8 @@ export const GET: APIRoute = () => {
   for (const r of listRecords('page')) {
     if (!r.published) continue;
     const slug = (r.published as any).slug ?? '';
-    // The alternate homepage is a side-by-side review composition; only the
-    // canonical homepage is listed for search engines.
-    if (slug === 'althome') continue;
+    // Omit the review homepage and the noindex appointment page.
+    if (slug === 'althome' || slug === 'book' || r.id === 'page:book') continue;
     add(slug ? `/${slug}` : '/', r.updated_at);
   }
   for (const r of listRecords('treatment')) {
