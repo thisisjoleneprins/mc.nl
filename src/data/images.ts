@@ -144,6 +144,20 @@ export const images = {
     w: 3864, h: 5135, widths: W,
     source: 'Website pages/02. About/Philosophy MC/NEW/IMG_3239.jpeg',
   },
+  // Jolene's 21 Dec 2026 feedback. Separate IDs keep the existing Philosophy
+  // page, gallery and workshop photographs intact.
+  philosophyClient: {
+    slug: 'philosophy-client',
+    alt: 'A smiling client with blonde layered hair, reflected in the salon mirror.',
+    w: 1074, h: 1432, widths: [480, 800, 1074],
+    source: 'Website pages/01. Home/New images/IMG_1201.jpeg',
+  },
+  cutCoachSalon: {
+    slug: 'cut-coach-salon',
+    alt: 'The Maison Coiffure home salon, with a lit arched mirror, salon chair and hair care products.',
+    w: 4090, h: 5453, widths: [480, 800, 1200, 1800, 2400],
+    source: 'Website pages/01. Home/New images/IMG_5244.jpeg',
+  },
   cutCoachChair: {
     slug: 'cut-coach-chair',
     alt: 'A client in the Maison Coiffure chair, her freshly styled hair reflected in the salon mirror.',

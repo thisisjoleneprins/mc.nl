@@ -22,7 +22,7 @@ import { randomBytes } from 'node:crypto';
 import { getPool, ensureSchema, sync, now, type Queryable } from './db';
 import { insertRecord } from './content';
 import { applyContentUpdates, markUpdatesApplied } from './content-updates';
-import { site, nav, homeIntroCoachCta, hairLengths, globalPriceCondition, cancellationPolicy } from '../data/site';
+import { site, nav, homeIntroCoachCta, homeSlogan, hairLengths, globalPriceCondition, cancellationPolicy } from '../data/site';
 import {
   haircuts, curlExtra, signatureBlowDry, colourConsultation, permanentColour,
   semiPermanentColour, toner, foilHighlights, capHighlights, hairCare,
@@ -391,7 +391,7 @@ The extended massage allows more time for the neck and shoulders, where most of 
     eyebrow: 'Cut & Coach',
     lede: 'A real coaching session, in a place you might not expect.',
     languageLine: 'Sessions in English or Dutch, whichever feels most natural to you.',
-    media: 'cut-coach-chair',
+    media: images.cutCoachSalon.slug,
     body: `Most people know what it's like to tell their hairdresser more than they meant to. The chair, the mirror, an hour that is just for you: it lowers your guard. At Maison Coiffure I use that space on purpose. Not for small talk, but for a proper coaching conversation about whatever is on your mind, while I work on your hair. Or without the scissors, if you prefer.
 
 And yes, I know: a hairdresser who has also run companies, worked between Europe and India for fourteen years, who has been coaching for years and is training in Professional Communication and Systemic Work at Phoenix Opleidingen. It's an unusual combination. My CV doesn't fit on one page, and my career doesn't fit in one box either. I stopped apologising for that a while ago. It turns out that everything I've done comes together quite naturally in one chair.
@@ -439,7 +439,7 @@ As the host you provide the setting, drinks and snacks; Maison Coiffure brings a
   });
 
   /* ---- stylist (new biography supplied 24 Nov 2026, her wording) ---- */
-  seedRecord('stylist:founder', 'stylist', 'About me', {
+  seedRecord('stylist:founder', 'stylist', 'About the hairstylist', {
     slug: 'founder',
     displayName: '',            // open item: owner display name not yet supplied
     role: 'Hairstylist & coach, founder of Maison Coiffure',
@@ -465,8 +465,6 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
   });
 
   /* ---- pages ---- */
-  const quote = 'Sometimes you need a haircut. Sometimes you need a coach. Sometimes you need both.';
-
   seedRecord('page:home', 'page', 'Home', {
     slug: '', template: 'home',
     seo: {
@@ -476,11 +474,11 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
     hero: {
       visible: true,
       mediaDesktop: images.heroJetteLandscape.slug, mediaMobile: images.heroJette.slug,
-      line: 'Hair, and if you want, coaching. In the same chair.',
+      line: homeSlogan,
     },
     intro: {
       visible: true, watermark: true,
-      heading: quote,
+      heading: homeSlogan,
       body: "Maison Coiffure is a small, personal hair salon at my home at IJburg, Amsterdam, and on location. Hairdressing and coaching come together here: you can simply book a haircut, colour or treatment and nothing more, or combine your appointment with an explicitly booked coaching session. You decide what you come for.",
       tagline: 'Personal attention, honest advice and enough time to do things properly.',
       primaryCta: { label: 'Explore treatments and prices', href: '/treatments' },
@@ -490,10 +488,10 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
       visible: true, autoMove: true, speed: 'standard',
       heading: 'Get to know Maison Coiffure',
       cards: [
-        { media: 'philosophy-look', label: 'Philosophy', title: 'MC Philosophy', summary: 'What Maison Coiffure believes, and how hairdressing and optional coaching belong together.', href: '/about/philosophy', cta: 'Read the philosophy', visible: true },
-        { media: 'stylist-portrait-light', label: 'The person', title: 'About me', summary: 'From entrepreneur to hairstylist and coach: the story behind the chair.', href: '/about/me', cta: 'Meet the hairstylist', visible: true },
-        { media: 'cut-coach-chair', label: 'Cut & Coach', title: 'Hair, and if you want, coaching', summary: 'A real coaching session woven through your appointment. The intake is free.', href: '/cut-coach', cta: 'Discover Cut & Coach', visible: true },
-        { media: 'workshop-curls', label: 'Workshops', title: 'Learn it from a hairdresser', summary: 'Curls, blow-drying and cutting workshops in small groups, at the kitchen table.', href: '/workshops', cta: 'See the workshops', visible: true },
+        { media: images.philosophyClient.slug, label: 'Philosophy', title: 'MC Philosophy', summary: 'What Maison Coiffure believes, and how hairdressing and optional coaching belong together.', href: '/about/philosophy', cta: 'Read the philosophy', visible: true },
+        { media: 'stylist-portrait-light', label: 'The person', title: 'About the hairstylist', summary: 'From entrepreneur to hairstylist and coach: the story behind the chair.', href: '/about/me', cta: 'Meet the hairstylist', visible: true },
+        { media: images.cutCoachSalon.slug, label: 'Cut & Coach', title: 'Hair, and if you want, coaching', summary: 'A real coaching session woven through your appointment. The intake is free.', href: '/cut-coach', cta: 'Discover Cut & Coach', visible: true },
+        { media: images.philosophyLook.slug, label: 'Workshops', title: 'Learn it from a hairdresser', summary: 'Curls, blow-drying and cutting workshops in small groups, at the kitchen table.', href: '/workshops', cta: 'See the workshops', visible: true },
         { media: 'haircut-lob-new', label: 'Treatments', title: 'Treatments & prices', summary: 'Every service with a clear explanation, a transparent price and the time it deserves.', href: '/treatments', cta: 'Explore the catalogue', visible: true },
         { media: 'grey-bob', label: 'Practical', title: 'Visit Maison Coiffure', summary: 'A home salon in Steigereiland Noord, Amsterdam-IJburg, by appointment only.', href: '/contact', cta: 'Plan your visit', visible: true },
       ],
@@ -553,10 +551,10 @@ Time and attention are important. Maison Coiffure has one client at a time, in a
     },
   });
 
-  seedRecord('page:hairstylists', 'page', 'About me', {
+  seedRecord('page:hairstylists', 'page', 'About the hairstylist', {
     slug: 'about/me', template: 'stylists', eyebrow: 'About',
-    seo: { title: 'About me', description: 'Meet Jolene, hairstylist, curl specialist and coach, and founder of Maison Coiffure: trained at the Nederlandse Kappersakademie, entrepreneur at heart, one client at a time at IJburg.' },
-    heading: 'About me',
+    seo: { title: 'About the hairstylist', description: 'Meet Jolene, hairstylist, curl specialist and coach, and founder of Maison Coiffure: trained at the Nederlandse Kappersakademie, entrepreneur at heart, one client at a time at IJburg.' },
+    heading: 'About the hairstylist',
     lede: 'Hairstylist, curl specialist and coach. One client at a time, in my salon at home at IJburg.',
   });
 
@@ -687,7 +685,7 @@ Every corporate enquiry is quoted personally. Tell us about your organisation, l
     hero: {
       media: 'hero-wide', mediaMobile: 'hero-curls',
       heading: 'A personal hair salon in Steigereiland Noord, Amsterdam-IJburg',
-      line: 'Hair, and if you want, coaching. In the same chair.',
+      line: homeSlogan,
       sub: 'One client at a time, at the salon or at your place — by appointment only.',
       bookingLabel: 'Request an appointment', bookingHref: '/book',
       secondaryLabel: 'Explore treatments and prices', secondaryHref: '#treatments',

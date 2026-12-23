@@ -129,6 +129,7 @@ for (const w of [320, 1440]) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(BASE + '/');
+  ok('no-JS: hero caption displays the exact new slogan', (await page.locator('.hero-line').innerText()).replace(/\s+/g, ' ').trim() === 'Sometimes you need a haircut. Sometimes coaching. Sometimes both.');
   ok('no-JS: hero and intro visible', (await page.locator('.hero-mark').evaluate((el) => getComputedStyle(el).opacity)) === '1' && (await page.locator('.intro-heading').evaluate((el) => getComputedStyle(el).opacity)) === '1');
   ok('no-JS: fallback navigation lists every page', await page.locator('.nojs-nav >> text=Head Massage').isVisible() && await page.locator('.nojs-nav >> text=Salon Party').isVisible());
   const treat = await page.goto(BASE + '/treatments').then(() => page.textContent('body'));
@@ -182,7 +183,7 @@ for (const w of [320, 1440]) {
   const page = await ctx.newPage();
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
   const body = await page.textContent('body');
-  ok('updated introduction', body.includes('Sometimes you need a haircut. Sometimes you need a coach. Sometimes you need both.'));
+  ok('updated introduction', body.includes('Sometimes you need a haircut. Sometimes coaching. Sometimes both.'));
   ok('no Favorites/bestsellers section', !/favou?rites|bestsellers|most popular/i.test(body));
   ok('required homepage order', await page.evaluate(() => {
     const order = ['.hero-landing', '.intro-section', '.about-cards-section', '.brand-strip', '[data-explorer]'];
@@ -313,7 +314,7 @@ for (const w of [320, 1440]) {
   const page = await ctx.newPage();
   await page.goto(BASE + '/althome', { waitUntil: 'networkidle' });
   const body = await page.textContent('body');
-  ok('althome: hero line, prices and booking action present', body.includes('Hair, and if you want, coaching. In the same chair.') && /€35/.test(body) && (await page.locator('a[href="/book"]').count()) >= 2);
+  ok('althome: hero line, prices and booking action present', (await page.locator('.alt-hero-line').innerText()).replace(/\s+/g, ' ').trim() === 'Sometimes you need a haircut. Sometimes coaching. Sometimes both.' && /€35/.test(body) && (await page.locator('a[href="/book"]').count()) >= 2);
   ok('althome: pricing section is the homepage explorer (same markup)', (await page.locator('#treatments.section-surface [data-explorer]').count()) >= 1);
   ok('althome: free first-colour consultation offered', /free 15-minute consultation/i.test(body));
   ok('althome: no retired offers', !/Gracefully Grey/i.test(body) && !/Corporate Salon/i.test(body));

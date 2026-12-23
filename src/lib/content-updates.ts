@@ -19,14 +19,17 @@
 import { getPool, now, type Queryable } from './db';
 import { seedSnapshot, BRIEFING_REDIRECTS } from './seed';
 import { images } from '../data/images';
-import { homeIntroCoachCta } from '../data/site';
+import { homeIntroCoachCta, homeSlogan } from '../data/site';
 
 const UPDATE_LOCK = 72_431_002;
 const HOMEPAGE_UPDATE = '2026-12-15-homepage';
 const CUT_COACH_PHOTO_UPDATE = '2026-12-15-cut-coach-photo';
 const LANDSCAPE_HERO_UPDATE = '2026-12-15-landscape-hero';
 const BOOKING_UPDATE = '2026-12-21-booking';
-const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE, LANDSCAPE_HERO_UPDATE, BOOKING_UPDATE] as const;
+const PHOTO_MENU_UPDATE = '2026-12-22-photo-menu';
+const SLOGAN_UPDATE = '2026-12-22-slogan';
+const HERO_SLOGAN_UPDATE = '2026-12-23-hero-slogan';
+const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE, LANDSCAPE_HERO_UPDATE, BOOKING_UPDATE, PHOTO_MENU_UPDATE, SLOGAN_UPDATE, HERO_SLOGAN_UPDATE] as const;
 const EDITOR = 'content update 11 Dec 2026';
 
 /** Records replaced wholesale by the seed version. */
@@ -307,6 +310,72 @@ async function applyBookingUpdate(c: Queryable) {
   }
 }
 
+// Jolene's Keynote feedback and About menu label. Change only the referenced
+// placements; the original media are still used elsewhere. Match old defaults
+// so independently edited drafts and custom menu/card content survive.
+async function applyPhotoMenuUpdate(c: Queryable) {
+  const { media } = seedSnapshot();
+  await registerMedia(c, media, [images.philosophyClient.slug, images.cutCoachSalon.slug]);
+  const editor = 'photo and menu update 22 Dec 2026';
+  const conflicts = new Set<string>();
+  const label = 'About the hairstylist';
+  const rename = (object: any, field: string, placement: string) => {
+    if (!object) return;
+    if (object[field] === 'About me') object[field] = label;
+    else if (object[field] !== label) conflicts.add(placement);
+  };
+  const replacePhoto = (object: any, from: string, to: string, placement: string) => {
+    if (!object) return;
+    if (object.media === from) object.media = to;
+    else if (object.media !== to) conflicts.add(placement);
+  };
+  const rewrite = async (id: string, change: (data: any) => void) => {
+    await updateRecord(c, id, (json) => {
+      const data = JSON.parse(json);
+      const before = JSON.stringify(data);
+      change(data);
+      const after = JSON.stringify(data);
+      return before === after ? json : after;
+    }, editor);
+  };
+
+  await rewrite('page:home', (home) => {
+    for (const card of home.aboutCards?.cards ?? []) {
+      if (card.href === '/about/philosophy') {
+        replacePhoto(card, images.philosophyLook.slug, images.philosophyClient.slug, 'home Philosophy card');
+      } else if (card.href === '/cut-coach') {
+        replacePhoto(card, images.cutCoachChair.slug, images.cutCoachSalon.slug, 'home Cut & Coach card');
+      } else if (card.href === '/workshops') {
+        replacePhoto(card, images.workshopCurls.slug, images.philosophyLook.slug, 'home Workshops card');
+      } else if (card.href === '/about/me') {
+        rename(card, 'title', 'home hairstylist card title');
+      }
+    }
+  });
+  await rewrite('treatment:cut-coach', (t) => {
+    replacePhoto(t, images.cutCoachChair.slug, images.cutCoachSalon.slug, 'Cut & Coach page');
+  });
+  await rewrite('settings:nav', (nav) => {
+    const walk = (items: any[]) => {
+      for (const item of items) {
+        if (item.href === '/about/me') rename(item, 'label', 'hairstylist menu label');
+        if (Array.isArray(item.children)) walk(item.children);
+      }
+    };
+    walk(nav.items ?? []);
+  });
+  await rewrite('page:hairstylists', (page) => {
+    rename(page, 'heading', 'hairstylist heading');
+    rename(page.seo, 'title', 'hairstylist SEO title');
+  });
+  // Studio's record titles are separate from the editable public fields.
+  await c.query("UPDATE records SET title = $1 WHERE id = ANY($2) AND title = 'About me'",
+    [label, ['page:hairstylists', 'stylist:founder']]);
+  if (conflicts.size) {
+    console.warn(`[content update 2026-12-22] kept custom values for: ${[...conflicts].join(', ')}`);
+  }
+}
+
 /** Apply pending updates. Returns true when content changed. */
 export async function applyContentUpdates(): Promise<boolean> {
   const pool = getPool();
@@ -351,6 +420,35 @@ export async function applyContentUpdates(): Promise<boolean> {
     if (!done.has(`update:${BOOKING_UPDATE}`)) {
       await applyBookingUpdate(client);
       await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${BOOKING_UPDATE}`, `applied ${now()}`]);
+      changed = true;
+    }
+    if (!done.has(`update:${PHOTO_MENU_UPDATE}`)) {
+      await applyPhotoMenuUpdate(client);
+      await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${PHOTO_MENU_UPDATE}`, `applied ${now()}`]);
+      changed = true;
+    }
+    if (!done.has(`update:${SLOGAN_UPDATE}`)) {
+      await updateRecord(client, 'page:home', (json) => {
+        const home = JSON.parse(json);
+        if (!home.intro || home.intro.heading === homeSlogan) return json;
+        home.intro.heading = homeSlogan;
+        return JSON.stringify(home);
+      }, 'homepage slogan update 22 Dec 2026');
+      await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${SLOGAN_UPDATE}`, `applied ${now()}`]);
+      changed = true;
+    }
+    // The hero is a separate CMS field. Apply this even when the earlier
+    // introduction slogan update has already run.
+    if (!done.has(`update:${HERO_SLOGAN_UPDATE}`)) {
+      for (const id of ['page:home', 'page:althome']) {
+        await updateRecord(client, id, (json) => {
+          const page = JSON.parse(json);
+          if (!page.hero || page.hero.line === homeSlogan) return json;
+          page.hero.line = homeSlogan;
+          return JSON.stringify(page);
+        }, 'hero slogan update 23 Dec 2026');
+      }
+      await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${HERO_SLOGAN_UPDATE}`, `applied ${now()}`]);
       changed = true;
     }
     if (changed) {

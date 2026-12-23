@@ -42,6 +42,7 @@ export const site = {
 };
 
 export const homeIntroCoachCta = { label: 'Discover Cut & Coach', href: '/cut-coach' };
+export const homeSlogan = 'Sometimes you need a haircut. Sometimes coaching. Sometimes both.';
 
 export function waLink(message: string): string {
   return `${site.whatsappBase}?text=${encodeURIComponent(message)}`;
@@ -59,7 +60,7 @@ export interface NavItem {
 }
 
 /**
- * Menu per the 10 Dec 2026 briefing: About me replaces About the Hairstylist,
+ * Menu per the 10 and 21 Dec 2026 briefings: the About the hairstylist label,
  * Superloop is gone, Cut & Coach has its own top-level page (no longer under
  * Treatments), and Salon Party sits under Workshops.
  */
@@ -69,7 +70,7 @@ export const nav: NavItem[] = [
     label: 'About',
     children: [
       { label: 'MC Philosophy', href: '/about/philosophy', note: 'What Maison Coiffure believes' },
-      { label: 'About me', href: '/about/me', note: 'The person behind MC' },
+      { label: 'About the hairstylist', href: '/about/me', note: 'The person behind MC' },
     ],
   },
   {

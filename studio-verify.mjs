@@ -54,7 +54,27 @@ const text = async (r) => await r.text();
   const home = await text(await req('/'));
   ok('home is served with published content', home.includes('Sometimes you need a haircut') && home.includes('hero-landing'));
   ok('home keeps confirmed brand names only', home.includes('Kérastase') && home.includes('Moroccanoil'));
-  ok('new homepage slogan', home.includes('Sometimes you need a haircut. Sometimes you need a coach. Sometimes you need both.'));
+  const slogan = 'Sometimes you need a haircut. Sometimes coaching. Sometimes both.';
+  const paragraphText = (html, className) => (html.match(new RegExp('<p class="' + className + '"[^>]*>([\\s\\S]*?)</p>'))?.[1] ?? '')
+    .replace(/<br\s*\/?\s*>/gi, ' ').replace(/\s+/g, ' ').trim();
+  ok('new homepage introduction slogan', home.includes(slogan));
+  ok('hero photograph displays the new slogan', paragraphText(home, 'hero-line') === slogan);
+  ok('alternate homepage displays the new hero slogan', paragraphText(await text(await req('/althome')), 'alt-hero-line') === slogan);
+  const cards = [...home.matchAll(/<li class="about-card"[^>]*>([\s\S]*?)<\/li>/g)].map(m => m[1]);
+  const card = href => cards.find(html => html.includes('href="' + href + '"')) ?? '';
+  ok('Philosophy card uses the new client photo', card('/about/philosophy').includes('/images/philosophy-client-'));
+  ok('hairstylist card keeps the portrait and new name', card('/about/me').includes('/images/stylist-portrait-light-') && card('/about/me').includes('About the hairstylist'));
+  ok('Cut & Coach card uses the salon photo', card('/cut-coach').includes('/images/cut-coach-salon-'));
+  ok('Workshops card uses Jette’s portrait', card('/workshops').includes('/images/philosophy-look-'));
+  ok('landscape Jette hero retained', home.includes('/images/hero-jette-landscape-'));
+  ok('About menu uses new label at the same URL', /href="\/about\/me"[^>]*>\s*About the hairstylist\s*<\/a>/.test(home));
+  const coach = await text(await req('/cut-coach'));
+  ok('Cut & Coach page uses the same salon photo and booking link', coach.includes('/images/cut-coach-salon-') && coach.includes('/book?service=cut-coach'));
+  const profile = await text(await req('/about/me'));
+  ok('hairstylist page heading and SEO updated', /<h1[^>]*>\s*About the hairstylist\s*<\/h1>/.test(profile) && profile.includes('<title>About the hairstylist'));
+  ok('standalone Philosophy page keeps its existing photo', (await text(await req('/about/philosophy'))).includes('/images/philosophy-look-'));
+  ok('workshop detail keeps its own photograph', (await text(await req('/workshops'))).includes('/images/workshop-curls-'));
+  ok('alternate homepage uses the new About link wording', /href="\/about\/me"[^>]*>\s*About the hairstylist/.test(await text(await req('/althome'))));
   const noindex = /<meta name="robots" content="noindex"/i;
   ok('home stays indexable', !noindex.test(home));
   const checkBooking = async (path) => {

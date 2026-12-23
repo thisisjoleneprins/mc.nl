@@ -79,9 +79,7 @@ const jsonLd = {
         <div class="hero-mark"><Monogram /></div>
         <div class="hero-text">
           {page.hero.line && (
-            /* 10 Dec 2026: the second line starts with "In" — each sentence
-               of the line sits on its own line ("Hair, and if you want,
-               coaching." / "In the same chair."). */
+            /* Give each sentence of the hero slogan its own line. */
             <p class="hero-line">
               {String(page.hero.line).split(/(?<=[.!?])\s+/).map((part: string, i: number) => (
                 <Fragment>{i > 0 && <br />}{part}</Fragment>
