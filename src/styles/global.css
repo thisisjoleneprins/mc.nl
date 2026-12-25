@@ -499,7 +499,9 @@ html.js-motion.mjs .reveal-intro.settle { opacity: 1; translate: 0 0; transition
   gap: var(--mq-gap, 24px); padding-inline-end: var(--mq-gap, 24px);
   flex: none;
 }
-.mq-clone a, .mq-clone button { pointer-events: none; }
+/* Cloned cards stay out of the keyboard/AT reading order, but a visibly
+   displayed card must remain clickable when the loop crosses its boundary. */
+.mq-clone button { pointer-events: none; }
 
 .mq-controls { display: flex; gap: 8px; }
 .mq-btn {
@@ -509,6 +511,7 @@ html.js-motion.mjs .reveal-intro.settle { opacity: 1; translate: 0 0; transition
   color: var(--ink); font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer;
   transition: border-color 160ms var(--ease-ui), color 160ms var(--ease-ui);
 }
+.mq-btn[hidden], .mq-dots[hidden] { display: none; }
 .mq-btn:hover { border-color: var(--primary); color: var(--primary); }
 .mq-toggle .mq-play-label, .mq-toggle[aria-pressed='true'] .mq-pause-label { display: none; }
 .mq-toggle[aria-pressed='true'] .mq-play-label { display: inline; }

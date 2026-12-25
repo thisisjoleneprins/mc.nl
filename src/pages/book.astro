@@ -32,7 +32,7 @@ const draft = [intro, state.summary].join('\n');
 {page && (
   <Base noindex title={page.seo.title} description={page.seo.description} editId="page:book">
     <PageHead eyebrow={page.eyebrow} title={page.heading}
-      lede={(online ? page.lede : page.whatsappLede) || 'Choose one or more treatments. You can mix and match across the five categories.'}
+      lede={(online ? page.lede : page.whatsappLede) || 'Choose your treatments, then book online when a matching appointment is available, or send a request.'}
       crumbs={[{ label: 'Home', href: '/' }, { label: 'Book an appointment' }]} />
     <div class="wrap section tp booking">
       <div class="split">
@@ -50,10 +50,10 @@ const draft = [intro, state.summary].join('\n');
               </select>
               <p class="hint" id={'hint-' + id}>
                 {id === 'cut' && 'Students need a valid student card. Teen haircuts are for ages 12–17.'}
-                {id === 'style' && 'For a styled finish after your haircut, choose the add-on below.'}
+                {id === 'style' && 'Choose Signature Blow-Dry here on its own. For a styled finish after a haircut, use Add-ons & coaching.'}
                 {id === 'colour' && 'A free 15-minute consultation is mandatory before your first colour, toner or highlights appointment. We agree the treatment, time and price together.'}
                 {id === 'care' && 'Starting prices depend on the length, thickness and condition of your hair.'}
-                {id === 'extras' && 'The after-haircut blow-dry costs extra. Cut & Coach already includes a haircut. Colour & Coach adds coaching to an agreed colour service.'}
+                {id === 'extras' && 'Select the after-haircut blow-dry with a haircut (+15 min). Cut & Coach includes your haircut and +30 min coaching. Choose Colour & Coach with an agreed colour, or start with the free consultation.'}
               </p>
               {id === 'colour' && (
                 <div id="visit-row">
@@ -93,7 +93,7 @@ const draft = [intro, state.summary].join('\n');
               <strong id="reserved">{state.event && (state.consult ? 'Consultation only' : 'Appointment') + ' · ' + state.event.minutes + ' minutes'}</strong>
             </div>
             <a class="arrow-link" href={online && state.event ? '#online-booking' : '#request-form'} id="next" hidden>
-              {state.event ? 'See available times' : 'Send a request'}
+              {state.event ? 'Book online · See available times' : 'Send a request'}
             </a>
             <noscript>
               {state.valid && <p><a href={waLinkFor(site, draft)}>Request via WhatsApp</a> or <a href={'mailto:' + emailTo + '?body=' + encodeURIComponent(draft)}>email</a></p>}

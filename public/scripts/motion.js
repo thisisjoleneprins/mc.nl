@@ -125,7 +125,7 @@
       if (prev) prev.hidden = false;
       if (next) next.hidden = false;
       function cardStep() {
-        return items[0].getBoundingClientRect().width + 24;
+        return items[0].getBoundingClientRect().width + (parseFloat(getComputedStyle(set).columnGap) || 0);
       }
       if (prev) prev.addEventListener('click', function () {
         viewport.scrollBy({ left: -cardStep(), behavior: 'smooth' });
@@ -159,6 +159,8 @@
        clones are decorative, hidden from AT and removed from tab order. */
     mq.classList.add('mq-auto');
     if (toggle) toggle.hidden = false;
+    if (prev) prev.hidden = false;
+    if (next) next.hidden = false;
 
     var speed = Number(mq.getAttribute('data-speed')) || 30;
     var setWidth = 0;
@@ -186,8 +188,24 @@
       }
     }
 
+    // Step to an adjacent real card, wrapping seamlessly through clones.
+    // Measuring set width handles the actual responsive card widths and gap.
+    var stepPauseUntil = 0;
+    function step(direction) {
+      if (!setWidth || !items.length) return;
+      var stride = setWidth / items.length;
+      var position = ((-x % setWidth) + setWidth) % setWidth;
+      var index = Math.round(position / stride);
+      var target = ((index + direction) % items.length + items.length) % items.length;
+      x = -target * stride;
+      track.style.transform = 'translate3d(' + x.toFixed(2) + 'px, 0, 0)';
+      last = null;
+      stepPauseUntil = performance.now() + 1200;
+    }
+    if (prev) prev.addEventListener('click', function () { step(-1); });
+    if (next) next.addEventListener('click', function () { step(1); });
     function paused() {
-      return hoverPause || focusPause || userPause || offscreen || document.hidden;
+      return performance.now() < stepPauseUntil || hoverPause || focusPause || userPause || offscreen || document.hidden;
     }
 
     function tick(t) {
@@ -230,7 +248,11 @@
     var resizeT = null;
     window.addEventListener('resize', function () {
       clearTimeout(resizeT);
-      resizeT = setTimeout(function () { x = 0; buildClones(); }, 200);
+      resizeT = setTimeout(function () {
+        x = 0;
+        track.style.transform = 'translate3d(0px, 0, 0)';
+        buildClones();
+      }, 200);
     });
   });
 

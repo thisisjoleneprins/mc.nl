@@ -312,7 +312,7 @@ export const coaching: ServiceGroup = {
   options: [
     {
       bookingId: 'cut-coach', name: 'Cut & Coach',
-      copy: 'Includes your haircut and 30 minutes of coaching.',
+      copy: 'Includes your haircut and 30 extra minutes of coaching.',
       priceType: 'fixed',
       amount: 75,
       duration: '1 h 30 to 2 h',
@@ -320,7 +320,7 @@ export const coaching: ServiceGroup = {
     },
     {
       bookingId: 'colour-coach', name: 'Colour & Coach',
-      copy: 'Colour and coaching go well together: there is more time.',
+      copy: 'An agreed colour treatment with 30 extra minutes of coaching.',
       priceType: 'extra',
       amount: 40,
       priceText: 'colour price + €40',
@@ -328,7 +328,7 @@ export const coaching: ServiceGroup = {
       bookSuffix: 'English or Dutch',
     },
     {
-      bookingId: 'coaching', name: 'Coaching session',
+      bookingId: 'coaching', name: 'Coaching session (without treatment)',
       copy: 'A separate session at the home salon, at your place or online, without the scissors: no haircut or treatment, just full attention. A separate session costs more because it is more intensive: an hour or more of undivided attention, without the scissors.',
       priceType: 'fixed',
       amount: 95,

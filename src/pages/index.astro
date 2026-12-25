@@ -11,7 +11,7 @@ import TreatmentExplorer from '../components/TreatmentExplorer.astro';
 import AboutCards from '../components/AboutCards.astro';
 import BrandStrip from '../components/BrandStrip.astro';
 import { renderRichText } from '../lib/richtext';
-import { modeOf, sitePub, treatmentsPub, brandsPub, waLinkFor } from '../lib/pub';
+import { modeOf, sitePub, treatmentsPub, brandsPub } from '../lib/pub';
 import { getContent } from '../lib/content';
 import { getMedia, mediaSrcset, mediaUrl } from '../lib/content';
 import { images } from '../data/images';
@@ -77,16 +77,13 @@ const jsonLd = {
       <div class="hero-landing-scrim" aria-hidden="true"></div>
       <div class="hero-landing-content">
         <div class="hero-mark"><Monogram /></div>
-        <div class="hero-text">
-          {page.hero.line && (
-            /* Give each sentence of the hero slogan its own line. */
-            <p class="hero-line">
+        {page.hero.line && <div class="hero-text">
+          <p class="hero-line">
               {String(page.hero.line).split(/(?<=[.!?])\s+/).map((part: string, i: number) => (
                 <Fragment>{i > 0 && <br />}{part}</Fragment>
               ))}
-            </p>
-          )}
-        </div>
+          </p>
+        </div>}
       </div>
     </section>
   )}
@@ -100,10 +97,10 @@ const jsonLd = {
         <div class="intro-copy reveal-intro" data-intro="c">
           <div set:html={renderRichText(page.intro.body)} />
           {page.intro.tagline && <p class="intro-tagline">{page.intro.tagline}</p>}
-          <div class="hero-actions" style="justify-content: center;">
+          {(page.intro.primaryCta?.label || page.intro.secondaryCta?.label) && <div class="hero-actions" style="justify-content: center;">
             {page.intro.primaryCta?.label && <a class="btn btn-primary" href={page.intro.primaryCta.href}>{page.intro.primaryCta.label}</a>}
             {page.intro.secondaryCta?.label && <a class="btn btn-quiet" href={page.intro.secondaryCta.href}>{page.intro.secondaryCta.label}</a>}
-          </div>
+          </div>}
         </div>
       </div>
     </section>
@@ -184,10 +181,7 @@ const jsonLd = {
           <span class="eyebrow">Visit or invite us</span>
           <h2>{page.practical.heading}</h2>
           <div set:html={renderRichText(page.practical.body)} />
-          <div class="hero-actions" style="margin-top: 18px;">
-            <a class="btn btn-primary" href={waLinkFor(site, 'Hello Maison Coiffure, I would like to make an appointment.')} rel="noopener">WhatsApp for an appointment</a>
-            <a class="btn btn-quiet" href="/contact">Contact details</a>
-          </div>
+
         </div>
         <div class="reveal">
           <h3 style="font-family: var(--font-body); font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 700;">{page.practical.asideHeading ?? 'Also at Maison Coiffure'}</h3>

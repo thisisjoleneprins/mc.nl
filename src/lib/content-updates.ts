@@ -20,6 +20,8 @@ import { getPool, now, type Queryable } from './db';
 import { seedSnapshot, BRIEFING_REDIRECTS } from './seed';
 import { images } from '../data/images';
 import { homeIntroCoachCta, homeSlogan } from '../data/site';
+import { feedbackGalleryPairs } from '../data/gallery-pairs';
+import { heroCaption, generalEmail, onLocationGroupCopy, coachingLede, previousPatterns, coachingPatterns, updateCoachingBody, addSchoolCity } from '../data/feedback-dec24';
 
 const UPDATE_LOCK = 72_431_002;
 const HOMEPAGE_UPDATE = '2026-12-15-homepage';
@@ -29,7 +31,8 @@ const BOOKING_UPDATE = '2026-12-21-booking';
 const PHOTO_MENU_UPDATE = '2026-12-22-photo-menu';
 const SLOGAN_UPDATE = '2026-12-22-slogan';
 const HERO_SLOGAN_UPDATE = '2026-12-23-hero-slogan';
-const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE, LANDSCAPE_HERO_UPDATE, BOOKING_UPDATE, PHOTO_MENU_UPDATE, SLOGAN_UPDATE, HERO_SLOGAN_UPDATE] as const;
+const KEYNOTE_DEC24_UPDATE = '2026-12-24-keynote';
+const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE, LANDSCAPE_HERO_UPDATE, BOOKING_UPDATE, PHOTO_MENU_UPDATE, SLOGAN_UPDATE, HERO_SLOGAN_UPDATE, KEYNOTE_DEC24_UPDATE] as const;
 const EDITOR = 'content update 11 Dec 2026';
 
 /** Records replaced wholesale by the seed version. */
@@ -376,6 +379,110 @@ async function applyPhotoMenuUpdate(c: Queryable) {
   }
 }
 
+/** December 24 Keynote: update just the explicitly requested fields in
+ * both draft and published records. Do not overwrite whole Studio records,
+ * reset unrelated prices or discard independently edited draft content. */
+async function applyKeynoteDec24(c: Queryable) {
+  const { media } = seedSnapshot();
+  const newPhotos = [images.heroJetteHome, images.stylistNew, images.salonPartyNew,
+    images.galleryRecentNew, images.galleryJette, images.galleryFrizzCurls, images.galleryReplacement,
+    ...feedbackGalleryPairs.flatMap(p => [p.before, p.after])];
+  await registerMedia(c, media, newPhotos.map(p => p.slug));
+  const editor = 'Keynote feedback 24 Dec 2026';
+  const conflicts = new Set<string>();
+  const rewrite = async (id: string, change: (data: any) => void) => {
+    await updateRecord(c, id, json => {
+      const data = JSON.parse(json);
+      // Compare parsed values to avoid revision churn due solely to formatting.
+      const before = JSON.stringify(data);
+      change(data);
+      const after = JSON.stringify(data);
+      return before === after ? json : after;
+    }, editor);
+  };
+  const replaceCopy = (data: any, field: string, from: string, to: string, placement: string) => {
+    if (!data || typeof data[field] !== 'string') return;
+    if (data[field].includes(from)) data[field] = data[field].replace(from, to);
+    else if (!data[field].includes(to)) conflicts.add(placement);
+  };
+
+  await rewrite('page:home', home => {
+    if (home.hero) {
+      home.hero.mediaDesktop = images.heroJetteHome.slug;
+      home.hero.mediaMobile = images.heroJetteHome.slug;
+      home.hero.line = heroCaption;
+    }
+    if (home.intro) {
+      home.intro.heading = homeSlogan;
+      if (home.intro.primaryCta) home.intro.primaryCta.label = '';
+      if (home.intro.secondaryCta) home.intro.secondaryCta.label = '';
+    }
+    if (home.salonParty) home.salonParty.media = images.salonPartyNew.slug;
+    replaceCopy(home.practical, 'body', 'On location, Maison Coiffure works in Amsterdam, Amstelveen and Diemen, at homes for salon parties and workshops.', onLocationGroupCopy, 'home Practical paragraph');
+  });
+  await rewrite('page:althome', page => {
+    // The review homepage has a distinct hero, but should not duplicate the slogan.
+    if (page.hero) page.hero.line = heroCaption;
+  });
+  await rewrite('settings:nav', nav => {
+    const items = nav.items;
+    if (!Array.isArray(items)) return;
+    const coach = items.findIndex((i: any) => i.href === '/cut-coach');
+    const treatments = items.findIndex((i: any) => i.href === '/treatments');
+    if (coach >= 0 && treatments >= 0 && coach > treatments) {
+      const [item] = items.splice(coach, 1);
+      items.splice(treatments, 0, item);
+    }
+  });
+  await rewrite('settings:site', data => {
+    data.emailGeneral = generalEmail;
+    // The separate appointment mailbox is intentionally unchanged.
+  });
+  await rewrite('treatment:cut-coach', data => {
+    data.lede = coachingLede;
+    data.readMoreLabel = 'What to expect';
+    if (typeof data.body === 'string') data.body = updateCoachingBody(data.body);
+    replaceCopy(data, 'readMore', previousPatterns, coachingPatterns, 'Cut & Coach patterns paragraph');
+  });
+  await rewrite('service-group:coaching', data => {
+    for (const row of data.options ?? []) {
+      // Copy/label updates only; preserve any actual prices/durations.
+      if (row.bookingId === 'cut-coach' && row.copy === 'Includes your haircut and 30 minutes of coaching.') row.copy = 'Includes your haircut and 30 extra minutes of coaching.';
+      if (row.bookingId === 'colour-coach' && row.copy === 'Colour and coaching go well together: there is more time.') row.copy = 'An agreed colour treatment with 30 extra minutes of coaching.';
+      if (row.bookingId === 'coaching' && row.name === 'Coaching session') row.name = 'Coaching session (without treatment)';
+    }
+  });
+  await rewrite('stylist:founder', data => {
+    data.portrait = images.stylistNew.slug;
+    if (typeof data.story === 'string') data.story = addSchoolCity(data.story);
+  });
+  await rewrite('page:hairstylists', data => {
+    if (typeof data.seo?.description === 'string') data.seo.description = addSchoolCity(data.seo.description);
+  });
+  await rewrite('page:gallery', data => {
+    const pairs = data.pairs;
+    if (Array.isArray(pairs)) {
+      const connie = pairs.findIndex((p: any) => p.before === 'ba-connie-before' && p.after === 'ba-connie-after');
+      const zoe = pairs.findIndex((p: any) => p.before === 'ba-zoe-before' && p.after === 'ba-zoe-after');
+      // Only reorder the original pair objects; keep their edits and visibility.
+      if (connie >= 0 && zoe >= 0 && connie < zoe) [pairs[connie], pairs[zoe]] = [pairs[zoe], pairs[connie]];
+      for (const p of feedbackGalleryPairs) {
+        if (!pairs.some((x: any) => x.before === p.before.slug || x.after === p.after.slug)) {
+          pairs.push({ label: p.label, before: p.before.slug, after: p.after.slug, visible: true });
+        }
+      }
+    }
+    if (Array.isArray(data.media)) {
+      const index = data.media.indexOf('ladies-lob');
+      if (index >= 0) data.media[index] = images.galleryReplacement.slug;
+      for (const image of [images.galleryRecentNew, images.galleryJette, images.galleryFrizzCurls]) {
+        if (!data.media.includes(image.slug)) data.media.push(image.slug);
+      }
+    }
+  });
+  if (conflicts.size) console.warn('[Keynote update 24 Dec] kept customised copy for: ' + [...conflicts].join(', '));
+}
+
 /** Apply pending updates. Returns true when content changed. */
 export async function applyContentUpdates(): Promise<boolean> {
   const pool = getPool();
@@ -449,6 +556,11 @@ export async function applyContentUpdates(): Promise<boolean> {
         }, 'hero slogan update 23 Dec 2026');
       }
       await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${HERO_SLOGAN_UPDATE}`, `applied ${now()}`]);
+      changed = true;
+    }
+    if (!done.has(`update:${KEYNOTE_DEC24_UPDATE}`)) {
+      await applyKeynoteDec24(client);
+      await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${KEYNOTE_DEC24_UPDATE}`, `applied ${now()}`]);
       changed = true;
     }
     if (changed) {

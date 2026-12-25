@@ -42,7 +42,7 @@ const year = new Date().getFullYear();
         <h4>Contact</h4>
         <ul>
           <li><a href={waLinkFor(site, 'Hello Maison Coiffure, I would like to make an appointment.')} rel="noopener">WhatsApp for an appointment</a></li>
-          <li><a href={`mailto:${site.emailGeneral ?? site.email}`}>{site.emailGeneral ?? site.email}</a></li>
+          <li><a href={`mailto:${site.emailGeneral ?? site.email}`}>Say hello</a></li>
           <li><a href={site.instagram} rel="noopener">Instagram</a></li>
         </ul>
       </div>
@@ -50,8 +50,8 @@ const year = new Date().getFullYear();
       <div>
         <h4>Explore</h4>
         <ul>
-          <li><a href="/treatments">Treatments</a></li>
           <li><a href="/cut-coach">Cut &amp; Coach</a></li>
+          <li><a href="/treatments">Treatments</a></li>
           <li><a href="/workshops">Workshops</a></li>
           <li><a href="/workshops/salon-party">Salon Party</a></li>
           <li><a href="/gallery">Gallery</a></li>

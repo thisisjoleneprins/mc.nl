@@ -58,23 +58,33 @@ const text = async (r) => await r.text();
   const paragraphText = (html, className) => (html.match(new RegExp('<p class="' + className + '"[^>]*>([\\s\\S]*?)</p>'))?.[1] ?? '')
     .replace(/<br\s*\/?\s*>/gi, ' ').replace(/\s+/g, ' ').trim();
   ok('new homepage introduction slogan', home.includes(slogan));
-  ok('hero photograph displays the new slogan', paragraphText(home, 'hero-line') === slogan);
-  ok('alternate homepage displays the new hero slogan', paragraphText(await text(await req('/althome')), 'alt-hero-line') === slogan);
+  ok('hero photograph has no caption', !home.includes('class="hero-line"'));
+  ok('alternate homepage does not repeat the slogan', !paragraphText(await text(await req('/althome')), 'alt-hero-line'));
   const cards = [...home.matchAll(/<li class="about-card"[^>]*>([\s\S]*?)<\/li>/g)].map(m => m[1]);
   const card = href => cards.find(html => html.includes('href="' + href + '"')) ?? '';
   ok('Philosophy card uses the new client photo', card('/about/philosophy').includes('/images/philosophy-client-'));
   ok('hairstylist card keeps the portrait and new name', card('/about/me').includes('/images/stylist-portrait-light-') && card('/about/me').includes('About the hairstylist'));
   ok('Cut & Coach card uses the salon photo', card('/cut-coach').includes('/images/cut-coach-salon-'));
   ok('Workshops card uses Jette’s portrait', card('/workshops').includes('/images/philosophy-look-'));
-  ok('landscape Jette hero retained', home.includes('/images/hero-jette-landscape-'));
+  ok('new landscape Jette hero', home.includes('/images/hero-jette-home-'));
+  ok('new salon party photograph and groups-only copy', home.includes('/images/salon-party-workshops-') && home.includes('for groups of 4 or more, in Amsterdam or within 5 km of the city.'));
+  ok('discreet footer email link', home.includes('href="mailto:hello@maisoncoiffure.nl">Say hello</a>'));
   ok('About menu uses new label at the same URL', /href="\/about\/me"[^>]*>\s*About the hairstylist\s*<\/a>/.test(home));
   const coach = await text(await req('/cut-coach'));
   ok('Cut & Coach page uses the same salon photo and booking link', coach.includes('/images/cut-coach-salon-') && coach.includes('/book?service=cut-coach'));
+  ok('coaching text and disclosure revised', coach.includes('What to expect') && coach.includes('A real coaching session while I cut or colour your hair') && coach.includes('The one who feels low') && !coach.includes('Coaching isn&#39;t therapy') && !coach.includes('You don&#39;t need a crisis'));
   const profile = await text(await req('/about/me'));
   ok('hairstylist page heading and SEO updated', /<h1[^>]*>\s*About the hairstylist\s*<\/h1>/.test(profile) && profile.includes('<title>About the hairstylist'));
   ok('standalone Philosophy page keeps its existing photo', (await text(await req('/about/philosophy'))).includes('/images/philosophy-look-'));
   ok('workshop detail keeps its own photograph', (await text(await req('/workshops'))).includes('/images/workshop-curls-'));
   ok('alternate homepage uses the new About link wording', /href="\/about\/me"[^>]*>\s*About the hairstylist/.test(await text(await req('/althome'))));
+  ok('biography uses new portrait and Amsterdam school', profile.includes('/images/stylist-portrait-dec24-') && profile.includes('Nederlandse Kappersakademie in Amsterdam'));
+  const gallery = await text(await req('/gallery'));
+  ok('gallery adds three before/after pairs', ['ba-hairtreatment-dec24-before','ba-hairtreatment-dec24-after','ba-colouring-dec24-before','ba-colouring-dec24-after','ba-haircut-treatment-dec24-before','ba-haircut-treatment-dec24-after'].every(id => gallery.includes('/images/' + id + '-')));
+  ok('gallery swaps complete examples, not before/after labels', gallery.indexOf('ba-zoe-before-') < gallery.indexOf('ba-connie-before-'));
+  ok('gallery adds 3 photos and replaces annotated tile', ['gallery-recent-dec24','gallery-jette-dec24','gallery-frizz-curls-dec24','gallery-5401-dec24'].every(id => gallery.includes('/images/' + id + '-')) && !gallery.includes('/images/ladies-lob-'));
+  const contact = await text(await req('/contact'));
+  ok('contact uses only the booking CTA and three accessible icons', contact.includes('Book online appointment') && contact.includes('class="contact-icons"') && contact.includes('mailto:hello@maisoncoiffure.nl') && !contact.includes('class="tp-onloc"') && !contact.includes('class="tp-book"'));
   const noindex = /<meta name="robots" content="noindex"/i;
   ok('home stays indexable', !noindex.test(home));
   const checkBooking = async (path) => {
@@ -91,9 +101,6 @@ const text = async (r) => await r.text();
   ok('booking includes five selectors and a clear add-on', (booking.match(/data-treatment(?: |>|=)/g) || []).length === 5 && booking.includes('after a haircut · +€25 / +€30 / +€35'));
   // Each choice must reserve one matching event, never just part of a bundle.
   const routes = [
-    ['cut=haircut', 'haircut', 55],
-    ['cut=student', 'student-haircut', 45],
-    ['cut=teen', 'teen-haircut', 45],
     ['style=styling', 'signature-blow-dry', 45],
     ['cut=haircut&extras=finish', 'haircut-signature-blow-dry', 105],
     ['cut=haircut&extras=massage', 'indian-head-massage-39', 85],
@@ -123,7 +130,7 @@ const text = async (r) => await r.text();
     ok('inline event for ' + slug, link?.split('?')[0] === 'https://cal.com/maisoncoiffure/' + slug &&
       html.includes('Appointment · ' + minutes + ' minutes') && html.includes('id="book-cal"'));
   }
-  for (const query of ['extras=massage', 'extras=massage-extended', 'extras=coaching', 'extras=intake',
+  for (const query of ['cut=haircut', 'cut=student', 'cut=teen', 'extras=massage', 'extras=massage-extended', 'extras=coaching', 'extras=intake',
     'care=recovery', 'care=recovery-three', 'care=recovery-five', 'colour=foil-full', 'colour=semi-ends',
     'cut=student&extras=finish', 'care=curls&cut=haircut']) {
     const html = await text(await req('/book?' + query + '&visit=returning&length=Short+hair'));
@@ -132,6 +139,14 @@ const text = async (r) => await r.text();
   const first = await text(await req('/book?colour=permanent&visit=first&cut=haircut&length=Long+hair'));
   ok('first-time colour reserves only the consultation', first.includes('Consultation only · 15 minutes') &&
     first.includes('maisoncoiffure/color-highlight-1st-consult') && !first.includes('maisoncoiffure/permanent-full-color'));
+  const coachFirst = await text(await req('/book?extras=colour-coach&visit=first'));
+  ok('colour coach intent can book consultation first', coachFirst.includes('Consultation only · 15 minutes') && coachFirst.includes('value="colour-coach" selected') && !coachFirst.includes('maisoncoiffure/color-coach-'));
+  const coachReturn = await text(await req('/book?extras=colour-coach&visit=returning'));
+  ok('returning colour coach needs an agreed treatment', coachReturn.includes('Choose your agreed colour treatment') && !/id="cal-link"[^>]*href=/.test(coachReturn));
+  const finishFirst = await text(await req('/book?extras=finish'));
+  ok('after-haircut styling selection prompts for haircut', finishFirst.includes('Choose a haircut to add this finish.') && !/id="cal-link"[^>]*href=/.test(finishFirst));
+  ok('coaching choice durations', booking.includes('+30 min coaching') && booking.includes('colour time + 30 min') && booking.includes('1–1.5 hours'));
+  ok('separate appointment request mailbox preserved', booking.includes('data-email-to="appointment@maisoncoiffure.nl"'));
   const treat = await text(await req('/treatments'));
   ok('catalogue server-rendered with prices', treat.includes('Student haircut') && treat.includes('€35') && treat.includes('From €95'));
   ok('price semantics survive (from / free consultation / surcharge)', treat.includes('From €95') && /Free\s*<small[^>]*>15 min/.test(treat) && treat.includes('+ €12.50'));

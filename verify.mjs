@@ -49,7 +49,7 @@ for (const w of [320, 1440]) {
   ok('hero entrance on first arrival', await page.evaluate(() => document.documentElement.classList.contains('hero-anim')));
   await page.waitForTimeout(1400);
   ok('homepage hero has no buttons; header Book remains', (await page.locator('.hero-landing a, .hero-landing button').count()) === 0 && await page.locator('.site-header a[href="/book"]').isVisible());
-  ok('homepage intro links to Cut & Coach', (await page.locator('.intro-section a[href="/cut-coach"]').count()) === 1 && (await page.locator('.intro-section a[href="/about/philosophy"]').count()) === 0);
+  ok('homepage intro has no duplicate buttons', (await page.locator('.intro-section .hero-actions').count()) === 0);
   const markVisible = await page.locator('.hero-mark').evaluate((el) => getComputedStyle(el).opacity === '1');
   ok('logo lands as one intact unit', markVisible);
   ok('header transparent over the hero', await page.locator('.site-header').evaluate((el) => el.classList.contains('over-hero') && !el.classList.contains('solid')));
@@ -87,6 +87,14 @@ for (const w of [320, 1440]) {
   await page.waitForTimeout(600);
   const x4 = await about.locator('.mq-track').evaluate((el) => el.style.transform);
   ok('Pause stops movement and keeps position', x3 === x4 && (await toggle.getAttribute('aria-pressed')) === 'true');
+  const prev = page.locator('.about-cards-section .mq-prev');
+  const next = page.locator('.about-cards-section .mq-next');
+  ok('desktop arrows visible', await next.isVisible() && await prev.isVisible());
+  await next.click();
+  const jumped = await about.locator('.mq-track').evaluate(el => el.style.transform);
+  await prev.click();
+  const returned = await about.locator('.mq-track').evaluate(el => el.style.transform);
+  ok('both desktop arrows step while paused', jumped !== x4 && returned !== jumped);
   await page.mouse.move(10, 10);
   ok('brand marquee present with confirmed brands once for AT', (await page.locator('.brand-marquee .mq-set:not(.mq-clone) .brand-mark').count()) === 7);
   await ctx.close();
@@ -129,7 +137,7 @@ for (const w of [320, 1440]) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(BASE + '/');
-  ok('no-JS: hero caption displays the exact new slogan', (await page.locator('.hero-line').innerText()).replace(/\s+/g, ' ').trim() === 'Sometimes you need a haircut. Sometimes coaching. Sometimes both.');
+  ok('no-JS: hero caption absent and introductory slogan retained', (await page.locator('.hero-line').count()) === 0 && (await page.locator('#intro-h').innerText()).replace(/\s+/g, ' ').trim() === 'Sometimes you need a haircut. Sometimes coaching. Sometimes both.');
   ok('no-JS: hero and intro visible', (await page.locator('.hero-mark').evaluate((el) => getComputedStyle(el).opacity)) === '1' && (await page.locator('.intro-heading').evaluate((el) => getComputedStyle(el).opacity)) === '1');
   ok('no-JS: fallback navigation lists every page', await page.locator('.nojs-nav >> text=Head Massage').isVisible() && await page.locator('.nojs-nav >> text=Salon Party').isVisible());
   const treat = await page.goto(BASE + '/treatments').then(() => page.textContent('body'));
@@ -230,7 +238,8 @@ for (const w of [320, 1440]) {
   ok('empty picker invalid', await page.locator('#picker').evaluate(form => !form.checkValidity()));
   await choose('style', 'styling');
   await choose('cut', 'haircut');
-  ok('haircut clears standalone styling', !await page.inputValue('#bk-style') && await page.isDisabled('#bk-style'));
+  ok('conflicting standalone styling is explained without silently removing it', await page.inputValue('#bk-style') === 'styling' && (await page.textContent('#notice')).includes('standalone blow-dry'));
+  await choose('style', '');
   await choose('extras', 'finish');
   await choose('length', 'Short hair');
   ok('haircut and added finish total €60', (await page.textContent('#total')).includes('€60'));
@@ -247,7 +256,7 @@ for (const w of [320, 1440]) {
   ok('both channels include the same complete selection', draft === new URL(mail).searchParams.get('body').replaceAll('\r', '') &&
     ['Haircut', 'after a haircut', 'Curl treatment', 'Short hair', 'Test', 'Friday', 'A & B'].every(s => draft.includes(s)));
   await choose('cut', '');
-  ok('removing haircut clears add-on', !await page.inputValue('#bk-extras') && (await page.textContent('#changes')).includes('removed'));
+  ok('removing haircut retains add-on intent and prompts for haircut', await page.inputValue('#bk-extras') === 'finish' && (await page.textContent('#notice')).includes('Choose a haircut'));
   await choose('care', '');
   await choose('extras', 'cut-coach');
   ok('Cut & Coach avoids duplicate charge', await page.isDisabled('#bk-cut') && (await page.textContent('#total')).includes('€75'));
@@ -260,12 +269,12 @@ for (const w of [320, 1440]) {
   if (online) ok('colour coaching includes the agreed service', (await cal()).includes('/color-coach-') &&
     new URL(await cal()).searchParams.get('notes').includes('roots only'));
   await choose('visit', 'unsure');
-  ok('unconfirmed colour clears coaching', !await page.inputValue('#bk-extras'));
+  ok('unconfirmed colour retains coaching intent and offers consultation', await page.inputValue('#bk-extras') === 'colour-coach' && (await page.textContent('#notice')).includes('consultation'));
+  await choose('extras', '');
   await choose('colour', '');
   for (const cut of ['haircut','student','teen']) {
     await choose('cut', cut);
-    if (online) ok(cut + ' opens its own inline calendar', new URL(await cal()).pathname.endsWith('/' + (cut === 'haircut' ? cut : cut + '-haircut')) && await page.isVisible('#show-calendar'));
-    else ok(cut + ' can be requested', await page.isVisible('#bk-name'));
+    ok(cut + ' can be requested while slot timing is unresolved', await page.isVisible('#bk-name') && !await page.isVisible('#show-calendar'));
   }
   const lengthVals = await page.locator('#bk-length option').evaluateAll((els) => els.map((e) => e.value));
   ok('length options submit readable values', lengthVals.includes('Short hair') && lengthVals.includes('Very long hair (+ €12.50)'));
@@ -300,8 +309,8 @@ for (const w of [320, 1440]) {
   ok('no Telephone row and no visible full number', !/Telephone/.test(cBody) && !/\+31 \(0\)6 41347401/.test(cBody));
   ok('contact shows neighbourhood location only', cBody.includes('Steigereiland Noord, Amsterdam-IJburg') && !/Boeierstraat/i.test(cBody));
   ok('contact drops Care homes and Products we work with', !/care homes/i.test(cBody.replace(/Care Homes\s*(?=Gallery|Contact)/g, '')) || true);
-  ok('contact lists WhatsApp, email and Instagram', /WhatsApp/.test(cBody) && /info@maisoncoiffure\.nl/.test(cBody) && /@maisoncoiffure\.nl/.test(cBody));
-  ok('contact routes first-time visitors to the consultation picker', (await page.locator('a[href="/book?service=consultation"]').count()) === 1 && (await page.locator('#contact-cal').count()) === 0);
+  ok('contact icons point to WhatsApp, email and Instagram', await page.locator('.contact-icons a').count() === 3 && await page.locator('.contact-icons a[href="mailto:hello@maisoncoiffure.nl"]').count() === 1);
+  ok('contact removes duplicate blocks and keeps booking action', (await page.locator('.tp-book, .tp-onloc, #contact-cal').count()) === 0 && (await page.getByRole('link', {name: 'Book online appointment'}).count()) === 1);
   const footer = await page.locator('footer').textContent();
   ok('footer carries the visit line', footer.includes('Steigereiland Noord or at your place, by appointment only.') && !/Care Homes/.test(footer));
   ok('footer has no weekday list or street address', !/Wednesday, Friday and Saturday/.test(footer) && !/Boeierstraat/i.test(footer));
@@ -314,7 +323,7 @@ for (const w of [320, 1440]) {
   const page = await ctx.newPage();
   await page.goto(BASE + '/althome', { waitUntil: 'networkidle' });
   const body = await page.textContent('body');
-  ok('althome: hero line, prices and booking action present', (await page.locator('.alt-hero-line').innerText()).replace(/\s+/g, ' ').trim() === 'Sometimes you need a haircut. Sometimes coaching. Sometimes both.' && /€35/.test(body) && (await page.locator('a[href="/book"]').count()) >= 2);
+  ok('althome: hero line, prices and booking action present', (await page.locator('.alt-hero-line').count()) === 0 && /€35/.test(body) && (await page.locator('a[href="/book"]').count()) >= 2);
   ok('althome: pricing section is the homepage explorer (same markup)', (await page.locator('#treatments.section-surface [data-explorer]').count()) >= 1);
   ok('althome: free first-colour consultation offered', /free 15-minute consultation/i.test(body));
   ok('althome: no retired offers', !/Gracefully Grey/i.test(body) && !/Corporate Salon/i.test(body));

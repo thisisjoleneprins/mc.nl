@@ -114,7 +114,7 @@ const jsonLd = {
     <div class="alt-hero-content wrap">
       <span class="alt-hero-mark" aria-hidden="true"><Monogram label="" /></span>
       <h1>{page.hero.heading}</h1>
-      <p class="alt-hero-line">{page.hero.line}</p>
+      {page.hero.line && <p class="alt-hero-line">{page.hero.line}</p>}
       <p class="alt-hero-sub">{page.hero.sub}</p>
       <div class="alt-hero-actions">
         <a class="btn btn-primary" href={page.hero.bookingHref}>{page.hero.bookingLabel}</a>
@@ -226,7 +226,7 @@ const jsonLd = {
           <span class="eyebrow">The person behind the chair</span>
           <h2 id="alt-stylist-h">Meet your hairstylist</h2>
           <p class="lede">
-            Trained at the Nederlandse Kappersakademie, qualified as a hairdresser and colour
+            Trained at the Nederlandse Kappersakademie in Amsterdam, qualified as a hairdresser and colour
             specialist in 2025 and named best of her class. She specialises in curls and long hair,
             and cuts men's hair too.
           </p>

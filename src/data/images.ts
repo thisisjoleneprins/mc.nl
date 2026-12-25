@@ -261,6 +261,14 @@ export const images = {
     ext: 'jpg',
     source: 'Images/Jette_extended image.jpg',
   },
+  // Jolene’s 24 December feedback: original photos, separate media IDs.
+  heroJetteHome: {"slug": "hero-jette-home", "alt": "Jette with long brown layered hair looking back over her shoulder.", "w": 4026, "h": 3028, "widths": [480, 800, 1200, 1800, 2400, 3200, 4026], "ext": "jpg", "source": "Website/NEW IMAGES/Jette_HOME.jpg"},
+  stylistNew: {"slug": "stylist-portrait-dec24", "alt": "Jolene, hairstylist and coach at Maison Coiffure.", "w": 1763, "h": 2645, "widths": [480, 800, 1200], "source": "Website/NEW IMAGES/The Hairstylist1.jpeg"},
+  salonPartyNew: {"slug": "salon-party-workshops", "alt": "A Maison Coiffure workshop.", "w": 2316, "h": 3088, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/Workshops.jpeg"},
+  galleryRecentNew: {"slug": "gallery-recent-dec24", "alt": "A recent Maison Coiffure hairstyle.", "w": 3024, "h": 4032, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/More Recent Work.jpeg"},
+  galleryJette: {"slug": "gallery-jette-dec24", "alt": "Jette’s long brown hair after styling.", "w": 2698, "h": 3392, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/Jette.jpeg"},
+  galleryFrizzCurls: {"slug": "gallery-frizz-curls-dec24", "alt": "Defined curls after styling at Maison Coiffure.", "w": 2404, "h": 3205, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/From frizz to curls.jpg"},
+  galleryReplacement: {"slug": "gallery-5401-dec24", "alt": "A recent haircut at Maison Coiffure.", "w": 2174, "h": 2899, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/IMG_5401.jpg"},
   workAfterBrown: {
     slug: 'work-after-brown',
     alt: 'The same hair after its cut: soft layers, shape and shine.',

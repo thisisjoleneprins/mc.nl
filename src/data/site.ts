@@ -16,6 +16,8 @@
  *   confirm spelling, domain and delivery before launch (see HANDOFF).
  */
 
+import { appointmentEmail, generalEmail } from './feedback-dec24';
+
 export const site = {
   name: 'Maison Coiffure',
   tagline: 'Personal attention, honest advice and enough time to do things properly.',
@@ -26,8 +28,8 @@ export const site = {
   phoneDisplay: '+31 (0)6 41347401', // used for WhatsApp deep links only; never shown as page text
   phoneIntl: '+31641347401',
   whatsappBase: 'https://wa.me/31641347401',
-  email: 'appointment@maisoncoiffure.nl', // appointment requests; mailbox activation unconfirmed
-  emailGeneral: 'info@maisoncoiffure.nl', // general enquiries (client: "maybe info@..."); mailbox activation unconfirmed
+  email: appointmentEmail, // appointment requests; confirm mailbox delivery
+  emailGeneral: generalEmail, // general enquiries; confirm mailbox delivery
   instagram: 'https://www.instagram.com/maisoncoiffure.nl/',
   instagramHandle: '@maisoncoiffure.nl',
   availability: 'By appointment only',
@@ -73,6 +75,7 @@ export const nav: NavItem[] = [
       { label: 'About the hairstylist', href: '/about/me', note: 'The person behind MC' },
     ],
   },
+  { label: 'Cut & Coach', href: '/cut-coach' },
   {
     label: 'Treatments',
     href: '/treatments',
@@ -84,7 +87,6 @@ export const nav: NavItem[] = [
       { label: 'Head Massage', href: '/treatments/head-massage' },
     ],
   },
-  { label: 'Cut & Coach', href: '/cut-coach' },
   {
     label: 'Workshops',
     href: '/workshops',

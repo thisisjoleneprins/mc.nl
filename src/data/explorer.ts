@@ -24,7 +24,7 @@ const capFrom = capHighlights.options[0].amountShort!;
 const massage = headMassage.options[0];
 const massageExt = headMassage.options[1];
 const cutCoach = coaching.options[0];
-const session = coaching.options.find((o) => o.name === 'Coaching session')!;
+const session = coaching.options.find((o) => o.bookingId === 'coaching')!;
 
 export const explorerRows: ExplorerRow[] = [
   {

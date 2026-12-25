@@ -9,40 +9,21 @@ export function initBooking(picker: HTMLFormElement) {
   const form = request.querySelector('form')!;
   const next = byId('next') as HTMLAnchorElement;
   const review = byId('review');
-  const setDisabled = (id: string, disabled: boolean) => {
-    const option = extra.querySelector<HTMLOptionElement>('option[value="' + id + '"]');
-    if (option) option.disabled = disabled;
-  };
-
   function render() {
     let message = '';
     if (extra.value === 'cut-coach' && cut.value) {
       cut.value = '';
-      message = 'The separate haircut was removed because Cut & Coach includes it.';
-    }
-    if ((cut.value || extra.value === 'cut-coach') && style.value) {
-      style.value = '';
-      message += cut.value ? ' Standalone styling was removed. Choose Signature Blow-Dry after a haircut under Add-ons & coaching.'
-        : ' For a styled finish with Cut & Coach, ask in your notes.';
-    }
-    if (!cut.value && extra.value === 'finish') {
-      extra.value = '';
-      message = 'The after-haircut finish was removed because it needs a haircut.';
+      message = 'Cut & Coach includes your haircut, so a separate haircut is not needed.';
     }
     const colour = select('colour').value;
-    const gated = !!colour && colour !== 'consultation';
-    const agreed = gated && select('visit').value === 'returning';
-    if (!agreed && extra.value === 'colour-coach') {
-      extra.value = '';
-      message = 'Colour & Coach was removed because it needs an agreed colour treatment.';
-    }
+    const gated = colour !== 'consultation' && (!!colour || extra.value === 'colour-coach');
     byId('visit-row').hidden = !gated;
     byId('language-row').hidden = !['cut-coach', 'colour-coach', 'coaching', 'intake'].includes(extra.value);
     if (!gated) select('visit').value = 'first';
+    // Let people select the desired add-on first. Keep it while explaining
+    // the prerequisite instead of greying it out or silently clearing it.
     cut.disabled = extra.value === 'cut-coach';
-    style.disabled = !!cut.value || extra.value === 'cut-coach';
-    setDisabled('finish', !cut.value);
-    setDisabled('colour-coach', !agreed);
+    style.disabled = false;
     const params = new URLSearchParams();
     new FormData(picker).forEach((v, key) => params.set(key, String(v)));
     const state = selection(options, lengths, params, online);
@@ -63,9 +44,10 @@ export function initBooking(picker: HTMLFormElement) {
     form.toggleAttribute('data-ready', state.valid);
     request.hidden = false;
     request.open = !state.event;
+    form.querySelectorAll<HTMLButtonElement>('button[type=submit]').forEach(button => { button.disabled = !state.valid; });
     next.hidden = !state.valid;
     next.href = state.event ? '#online-booking' : '#request-form';
-    next.textContent = state.event ? 'See available times' : 'Send a request';
+    next.textContent = state.event ? 'Book online · See available times' : 'Send a request';
     if (online) {
       const anchor = byId('cal-link') as HTMLAnchorElement;
       const calendar = byId('book-cal');
@@ -90,7 +72,7 @@ export function initBooking(picker: HTMLFormElement) {
     else if (byId('book-cal').hidden) byId('show-calendar').click();
   });
   form.addEventListener('submit', e => {
-    if (!picker.reportValidity()) {
+    if (!form.hasAttribute('data-ready') || !picker.reportValidity()) {
       e.preventDefault();
       e.stopImmediatePropagation();
     }

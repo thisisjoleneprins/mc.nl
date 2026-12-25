@@ -9,7 +9,7 @@ import type { McImage } from './images';
 
 export interface GalleryPair { id: string; label: string; before: McImage; after: McImage }
 
-export const galleryPairs: GalleryPair[] = [
+const previousGalleryPairs: GalleryPair[] = [
   { id: "long-layers", label: "Long layers",
     before: { slug: "ba-long-layers-before", alt: "Before: long layers, seen from behind.", w: 3213, h: 4016, widths: [480, 800, 1200], source: "Images/Before.jpeg" },
     after: { slug: "ba-long-layers-after", alt: "After: long layers, seen from behind.", w: 3213, h: 4016, widths: [480, 800, 1200], source: "Images/After.jpeg" } },
@@ -53,3 +53,12 @@ export const galleryPairs: GalleryPair[] = [
     before: { slug: "ba-zoe-before", alt: "Before: long and polished, seen from behind.", w: 3213, h: 4016, widths: [480, 800, 1200], source: "Before-After Images/Zoe/IMG_3692.JPG" },
     after: { slug: "ba-zoe-after", alt: "After: long and polished, seen from behind.", w: 3213, h: 4016, widths: [480, 800, 1200], source: "Before-After Images/Zoe/IMG_3695.JPG" } },
 ];
+
+export const feedbackGalleryPairs: GalleryPair[] = [
+  {"id": "hair-treatment-dec24", "label": "Hair treatment", "before": {"slug": "ba-hairtreatment-dec24-before", "alt": "Before the hair treatment.", "w": 1852, "h": 2470, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/Hairtreatment/Hairtreatment dryhair BEFORE.jpeg"}, "after": {"slug": "ba-hairtreatment-dec24-after", "alt": "After the hair treatment.", "w": 1864, "h": 2486, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/Hairtreatment/Hairtreatment AFTER.Jpeg"}},
+  {"id": "colouring-dec24", "label": "Colouring", "before": {"slug": "ba-colouring-dec24-before", "alt": "Before colouring.", "w": 4284, "h": 5712, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/Coloring/Before.jpeg"}, "after": {"slug": "ba-colouring-dec24-after", "alt": "After colouring.", "w": 3124, "h": 4166, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/Coloring/After.jpeg"}},
+  {"id": "haircut-treatment-dec24", "label": "Haircut & hair treatment", "before": {"slug": "ba-haircut-treatment-dec24-before", "alt": "Before the haircut and hair treatment.", "w": 3948, "h": 5264, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/Haircut + Hairtreatment/1. Before.jpeg"}, "after": {"slug": "ba-haircut-treatment-dec24-after", "alt": "After the haircut and hair treatment.", "w": 3684, "h": 4912, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/Haircut + Hairtreatment/1. After.jpeg"}},
+];
+
+// Swap complete examples, never flip their before and after photos.
+export const galleryPairs = previousGalleryPairs.map(p => p.id === "connie" ? previousGalleryPairs.find(x => x.id === "zoe")! : p.id === "zoe" ? previousGalleryPairs.find(x => x.id === "connie")! : p).concat(feedbackGalleryPairs);

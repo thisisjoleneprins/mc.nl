@@ -31,6 +31,7 @@ import {
 import { explorerRows } from '../data/explorer';
 import { images, type McImage } from '../data/images';
 import { galleryPairs } from '../data/gallery-pairs';
+import { heroCaption, onLocationGroupCopy, coachingLede, coachingPatterns } from '../data/feedback-dec24';
 
 /* The seed is collected first, then written in ONE transaction (all or
    nothing), guarded by an advisory lock so two cold-starting servers can
@@ -127,8 +128,8 @@ function collectSeed(): void {
   for (const img of seedImages) {
     const clientPhoto = img.source.startsWith('Before-After') || img.source.startsWith('Images/')
       || img.slug === 'cut-coach-chair' || img.slug.startsWith('gents-') || img.slug.startsWith('ladies-')
-      || img.slug === 'haircut-lob-new' || img.slug.startsWith('workshop-') || img.slug.startsWith('ba-');
-    const focalY = img.slug === images.heroJetteLandscape.slug ? 10 : img.slug === 'hero-wide' ? 45 : 50;
+      || img.slug === 'haircut-lob-new' || img.slug.startsWith('workshop-') || img.slug.startsWith('ba-') || img.source.startsWith('Website/NEW IMAGES/');
+    const focalY = img.slug === images.heroJetteHome.slug ? 20 : img.slug === images.heroJetteLandscape.slug ? 10 : img.slug === 'hero-wide' ? 45 : 50;
     insertMedia.run(
       img.slug, 'static', `/images/${img.slug}`, img.ext ?? 'webp', JSON.stringify(img.widths),
       img.w, img.h, img.alt, '', '',
@@ -389,20 +390,18 @@ The extended massage allows more time for the neck and shoulders, where most of 
     seoDescription: 'Cut & Coach at Maison Coiffure: a real coaching session woven through your haircut or colour, or a separate session without the scissors. The intake is free. In English or Dutch.',
     path: '/cut-coach',
     eyebrow: 'Cut & Coach',
-    lede: 'A real coaching session, in a place you might not expect.',
+    lede: coachingLede,
     languageLine: 'Sessions in English or Dutch, whichever feels most natural to you.',
     media: images.cutCoachSalon.slug,
     body: `Most people know what it's like to tell their hairdresser more than they meant to. The chair, the mirror, an hour that is just for you: it lowers your guard. At Maison Coiffure I use that space on purpose. Not for small talk, but for a proper coaching conversation about whatever is on your mind, while I work on your hair. Or without the scissors, if you prefer.
 
 And yes, I know: a hairdresser who has also run companies, worked between Europe and India for fourteen years, who has been coaching for years and is training in Professional Communication and Systemic Work at Phoenix Opleidingen. It's an unusual combination. My CV doesn't fit on one page, and my career doesn't fit in one box either. I stopped apologising for that a while ago. It turns out that everything I've done comes together quite naturally in one chair.
 
-**When it comes up on its own.** Sometimes you book a normal hair appointment and, somewhere between the shampoo and the scissors, we stumble upon something bigger. I won't turn that into a coaching session you didn't ask for. If I think I can help, I may say so. You can then decide whether you'd like to book a session another time or not at all. Coaching isn't therapy and doesn't replace it. If I notice you need a different kind of help, I'll tell you honestly and help you find it. What you share in the chair stays in the chair.
-
-_"You don't need a crisis. You do need a question, or to be willing to find one."_`,
-    readMoreLabel: 'Read more about how a session works',
+**When it comes up on its own.** Sometimes you book a normal hair appointment and, somewhere between the shampoo and the scissors, we stumble upon something bigger. I won't turn that into a coaching session you didn't ask for. If I think I can help, I may say so. You can then decide whether you'd like to book a session another time or not at all. What you share in the chair stays in the chair.`,
+    readMoreLabel: 'What to expect',
     readMore: `**We start with what you actually want.** Most people come in with a complaint: what bothers them, what other people do. Underneath it there is almost always a wish. The first part of a session is finding that wish and turning it into a question we can work with. That question stays at the centre. It's your session, not my agenda. And we can always make another appointment if you need more time.
 
-**I look at patterns, not just situations.** The manager who never listens, the partner who leaves every decision to you, the job you keep outgrowing. Often the situation changes and the pattern stays the same. Together we look at what keeps repeating, where you learned it and what it once did for you. Most patterns started out as a clever solution. They've just outlived their use.
+${coachingPatterns}
 
 **I take the part of you that resists seriously.** When part of you wants something and another part keeps stopping you, that second part usually has a good reason. Instead of fighting it, we find out what it's trying to protect. That's often where things start to move.
 
@@ -443,13 +442,13 @@ As the host you provide the setting, drinks and snacks; Maison Coiffure brings a
     slug: 'founder',
     displayName: '',            // open item: owner display name not yet supplied
     role: 'Hairstylist & coach, founder of Maison Coiffure',
-    portrait: 'stylist-portrait-light',
+    portrait: images.stylistNew.slug,
     intro: 'Hairstylist, curl specialist and coach. One client at a time, in my salon at home at IJburg.',
     specialties: ['Haircuts, with a specialism in curls', 'Hair care and recovery', 'Coaching alongside hairdressing', 'Salon parties and workshops'],
     active: true,
     order: 0,
     bookingHref: '/book',
-    story: `I'm Jolene. I trained at the Nederlandse Kappersakademie and qualified as a hairdresser and colour specialist in 2025 and was named the best of my class at the diploma ceremony. I specialise in curls and long hair, and I cut men's hair too. I did my curl training at The Color, during my three-month internship there. After graduating, I spent time in India cutting hair as a volunteer in orphanages.
+    story: `I'm Jolene. I trained at the Nederlandse Kappersakademie in Amsterdam and qualified as a hairdresser and colour specialist in 2025 and was named the best of my class at the diploma ceremony. I specialise in curls and long hair, and I cut men's hair too. I did my curl training at The Color, during my three-month internship there. After graduating, I spent time in India cutting hair as a volunteer in orphanages.
 
 ## Before the scissors
 
@@ -473,16 +472,16 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
     },
     hero: {
       visible: true,
-      mediaDesktop: images.heroJetteLandscape.slug, mediaMobile: images.heroJette.slug,
-      line: homeSlogan,
+      mediaDesktop: images.heroJetteHome.slug, mediaMobile: images.heroJetteHome.slug,
+      line: heroCaption,
     },
     intro: {
       visible: true, watermark: true,
       heading: homeSlogan,
       body: "Maison Coiffure is a small, personal hair salon at my home at IJburg, Amsterdam, and on location. Hairdressing and coaching come together here: you can simply book a haircut, colour or treatment and nothing more, or combine your appointment with an explicitly booked coaching session. You decide what you come for.",
       tagline: 'Personal attention, honest advice and enough time to do things properly.',
-      primaryCta: { label: 'Explore treatments and prices', href: '/treatments' },
-      secondaryCta: homeIntroCoachCta,
+      primaryCta: { label: '', href: '/treatments' },
+      secondaryCta: { ...homeIntroCoachCta, label: '' },
     },
     aboutCards: {
       visible: true, autoMove: true, speed: 'standard',
@@ -503,7 +502,7 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
       footerLink: 'See all treatments and prices, including styling, hair care and recovery',
     },
     salonParty: {
-      visible: true, media: 'care-waves', heading: 'Together, in either location',
+      visible: true, media: images.salonPartyNew.slug, heading: 'Together, in either location',
       body: `Invite Maison Coiffure into your home for a relaxed salon experience with friends or family, or come to the salon as a group. The programme can include haircuts, styling, hair treatments and Indian head massages, tailored to your gathering.
 
 Tell us your preferred location, date, group size and the treatments you are interested in, and we will prepare a personal quote.`,
@@ -514,7 +513,7 @@ Tell us your preferred location, date, group size and the treatments you are int
       visible: true, heading: 'Practical, from the start',
       body: `Steigereiland Noord, Amsterdam-IJburg, by appointment only. Walk-ins cannot be accommodated; every visit is by appointment.
 
-On location, Maison Coiffure works in Amsterdam, Amstelveen and Diemen, at homes for salon parties and workshops.`,
+${onLocationGroupCopy}`,
       asideHeading: 'Also at Maison Coiffure',
       asideLinks: [
         { label: 'Workshops', href: '/workshops', note: 'Curls, blow-drying and cutting, in small groups.' },
@@ -553,7 +552,7 @@ Time and attention are important. Maison Coiffure has one client at a time, in a
 
   seedRecord('page:hairstylists', 'page', 'About the hairstylist', {
     slug: 'about/me', template: 'stylists', eyebrow: 'About',
-    seo: { title: 'About the hairstylist', description: 'Meet Jolene, hairstylist, curl specialist and coach, and founder of Maison Coiffure: trained at the Nederlandse Kappersakademie, entrepreneur at heart, one client at a time at IJburg.' },
+    seo: { title: 'About the hairstylist', description: 'Meet Jolene, hairstylist, curl specialist and coach, and founder of Maison Coiffure: trained at the Nederlandse Kappersakademie in Amsterdam, entrepreneur at heart, one client at a time at IJburg.' },
     heading: 'About the hairstylist',
     lede: 'Hairstylist, curl specialist and coach. One client at a time, in my salon at home at IJburg.',
   });
@@ -654,7 +653,7 @@ Every corporate enquiry is quoted personally. Tell us about your organisation, l
     heading: 'Before & after',
     lede: 'Real hair, real clients, no filters: each transformation shown side by side, straight from the Maison Coiffure chair.',
     pairs: galleryPairs.map((p) => ({ label: p.label, before: p.before.slug, after: p.after.slug, visible: true })),
-    media: ['haircut-lob-new', 'ladies-lob', 'gents-texture', 'haircut-layers', 'gents-short', 'philosophy-look'],
+    media: ['haircut-lob-new', images.galleryReplacement.slug, 'gents-texture', 'haircut-layers', 'gents-short', 'philosophy-look', images.galleryRecentNew.slug, images.galleryJette.slug, images.galleryFrizzCurls.slug],
     note: 'More of the day-to-day lives on [Instagram](https://www.instagram.com/maisoncoiffure.nl/). If your hair appears here and you would like it taken down, [let us know](/contact) and it will be.',
   });
 
@@ -685,7 +684,7 @@ Every corporate enquiry is quoted personally. Tell us about your organisation, l
     hero: {
       media: 'hero-wide', mediaMobile: 'hero-curls',
       heading: 'A personal hair salon in Steigereiland Noord, Amsterdam-IJburg',
-      line: homeSlogan,
+      line: heroCaption,
       sub: 'One client at a time, at the salon or at your place — by appointment only.',
       bookingLabel: 'Request an appointment', bookingHref: '/book',
       secondaryLabel: 'Explore treatments and prices', secondaryHref: '#treatments',

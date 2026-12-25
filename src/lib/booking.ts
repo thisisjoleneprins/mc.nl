@@ -35,7 +35,9 @@ export function catalogue(records: (ServiceGroup & { category: string })[]) {
         ? g.title + ', ' + o.name.charAt(0).toLowerCase() + o.name.slice(1)
         : id === 'intake' && o.name === 'Intake' ? 'Coaching intake' : o.name;
       const suffix = id === 'consultation' && o.duration !== '15 min' ? o.duration : o.bookSuffix;
-      const line = [title, priceSummary(o), suffix].filter(Boolean).join(' · ');
+      const coachingTime = id === 'cut-coach' ? '+30 min coaching' : id === 'colour-coach' ? (o.duration || '+30 min coaching') :
+        id === 'coaching' ? (o.duration === '1 h to 1 h 30' ? '1–1.5 hours' : o.duration) : '';
+      const line = [title, priceSummary(o), coachingTime, suffix].filter(Boolean).join(' · ');
       options.push({ ...o, id, category, title, line, legacy: g.title + ': ' + line });
     }
   }
@@ -55,9 +57,8 @@ type Slot = [slug: string, minutes: number];
 const foilCut: Slot = ['foil-highlights-haircut-existing-clients', 255];
 const colourCoach: Slot = ['color-coach-30-minutes-coaching-colour-price-40', 135];
 const slots: Record<string, Slot> = {
-  haircut: ['haircut', 55],
-  student: ['student-haircut', 45],
-  teen: ['teen-haircut', 45],
+  // Standalone cuts are request-only until 45/55-minute Cal slots are reconciled
+  // with the website’s 60–90-minute duration. Previously mapped bundles are unchanged.
   consultation: ['color-highlight-1st-consult-mandatory-before-any-color-treatment', 15],
   styling: ['signature-blow-dry', 45],
   'haircut+finish': ['haircut-signature-blow-dry', 105],
@@ -123,10 +124,13 @@ export function selection(options: Choice[], lengths: Length[], params: URLSearc
   const has = (id: string) => items.some(o => o.id === id);
   const cut = items.find(o => o.category === 'cut');
   const colour = items.find(o => o.category === 'colour');
-  const gated = !!colour && colour.id !== 'consultation';
-  const visit = gated ? params.get('visit') : null;
-  const agreed = visit === 'returning';
-  const consult = !!colour && !agreed;
+  const wantsColourCoach = has('colour-coach');
+  const gated = colour?.id !== 'consultation' && (!!colour || wantsColourCoach);
+  const visit = gated ? (params.get('visit') ?? 'first') : null;
+  const agreed = visit === 'returning' && !!colour && colour.id !== 'consultation';
+  // A first colour/coach enquiry may book only the consultation, even when no
+  // particular colour treatment has yet been agreed.
+  const consult = colour?.id === 'consultation' || (gated && visit !== 'returning');
   const length = lengths.find(l => l.label === params.get('length'));
   const errors: Partial<Record<Category | 'length', string>> = {};
   if (!items.length) errors.cut = 'Choose at least one treatment.';
@@ -135,7 +139,7 @@ export function selection(options: Choice[], lengths: Length[], params: URLSearc
     errors.style = 'Styling is for a standalone blow-dry. For a haircut, choose the finish under Add-ons & coaching.';
   }
   if (has('cut-coach') && cut) errors.cut = 'Cut & Coach includes your haircut. Choose just one.';
-  if (has('colour-coach') && !agreed) errors.extras = 'Colour & Coach needs an agreed colour treatment.';
+  if (wantsColourCoach && visit === 'returning' && !agreed) errors.colour = 'Choose your agreed colour treatment to combine with coaching.';
   let total = 0;
   let exact = !consult || items.length === 1 && has('consultation');
   const lines = items.map(o => {
@@ -167,7 +171,7 @@ export function selection(options: Choice[], lengths: Length[], params: URLSearc
   const notice = !valid ? Object.values(errors)[0] : consult
     ? (event ? 'Book the free 15-minute consultation only.' : 'Request the free 15-minute consultation first.')
       + ' We’ll agree the treatment, time and price before booking any other services.'
-    : event ? 'Choose a time for your selection. Cal.com will confirm your appointment.'
+    : event ? 'Book online: choose a time for your selection. Cal.com will confirm your appointment.'
     : online && items.some(o => o.byLength) && !length
     ? 'Choose your hair length to check online availability, or send a request.'
     : 'Send your selection to Maison Coiffure. We’ll confirm the price and time with you before booking.';

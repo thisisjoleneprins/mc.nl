@@ -36,39 +36,22 @@ const jsonLd = {
         <p class="tp-eyebrow">{page.eyebrow}</p>
         <h1>{page.heading}</h1>
         <p class="tp-intro">{page.lede}</p>
-        <p style="margin: 24px 0 0;"><a class="btn btn-primary" href="/book">Book an appointment</a></p>
-
-        <section id="book" class="tp-book" aria-labelledby="book-h">
-          <div class="tp-book-head">
-            <h2 id="book-h">Book an appointment</h2>
-            <p>By appointment only</p>
-          </div>
-          {useCal ? (
-            <p><a href="/book">Choose your treatments and see available times</a> or send us a request for a personalised appointment.</p>
-          ) : (
-            <div class="tp-wa-book">
-              <p>Send your preferred treatment, hair length and days via WhatsApp, or use the request form. We reply personally to confirm your appointment.</p>
-              <div class="tp-actions">
-                <a class="btn btn-primary" href={waLinkFor(site, 'Hello Maison Coiffure, I would like to book an appointment.')} rel="noopener">Book via WhatsApp</a>
-                <a class="btn btn-quiet" href="/book">Request form</a>
-              </div>
-            </div>
-          )}
-          <div class="tp-notes2">
-            <p><strong>First colour, toner or highlights visit?</strong>{' '}<a href="/book?service=consultation">Book the free 15-minute consultation first.</a></p>
-            <p><strong>Not sure what to book?</strong>{' '}<a href={waLinkFor(site, 'Hello Maison Coiffure, I am not sure what to book.')} rel="noopener">Send a WhatsApp</a> and I will help you choose.</p>
-          </div>
-        </section>
+        <p style="margin: 24px 0 0;"><a class="btn btn-primary" href="/book">Book online appointment</a></p>
 
         <div class="tp-contact-grid">
           <section aria-labelledby="contact-h">
             <h2 id="contact-h">Contact</h2>
             <p class="tp-sec-intro">For general questions, choose whichever channel suits you; you will get a personal reply.</p>
-            <div class="tp-crow"><div class="tp-n">WhatsApp</div><div><a href={waLinkFor(site, 'Hello Maison Coiffure, I have a question.')} rel="noopener">Send a message</a></div></div>
-            <div class="tp-crow"><div class="tp-n">Email</div><div><a href={`mailto:${email}`}>{email}</a></div></div>
-            <div class="tp-crow">
-              <div class="tp-n">Instagram</div>
-              <div><a href={site.instagram} rel="noopener">{site.instagramHandle ?? '@maisoncoiffure.nl'}</a></div>
+            <div class="contact-icons" aria-label="Contact Maison Coiffure">
+              <a href={waLinkFor(site, 'Hello Maison Coiffure, I have a question.')} rel="noopener" aria-label="WhatsApp Maison Coiffure" title="WhatsApp">
+                <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5 11.7a8.6 8.6 0 0 1-12.7 7.5L3 20.5l1.3-4.6a8.6 8.6 0 1 1 16.2-4.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 7.5c-.4-.7-1.5-.6-1.8.3-.6 1.7.9 4.6 3 6.2 2.1 1.6 4.6 2 5.6.8.6-.7.3-1.3-.2-1.6l-2-1c-.4-.2-.7.1-1.1.6-1.3-.5-2.7-1.9-3.3-3.1.4-.5.7-.8.5-1.2Z" fill="currentColor"/></svg>
+              </a>
+              <a href={`mailto:${email}`} aria-label="Email Maison Coiffure" title="Email">
+                <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+              </a>
+              <a href={site.instagram} rel="noopener" aria-label="Instagram Maison Coiffure" title="Instagram">
+                <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+              </a>
             </div>
           </section>
           <section aria-labelledby="visit-h">
@@ -79,16 +62,16 @@ const jsonLd = {
               ? 'By appointment only. You receive the exact address when your appointment is confirmed.'
               : page.visitLine ?? 'By appointment only. You receive the exact address when your appointment is confirmed.'}
             </p>
-            <div class="tp-onloc">
-              <p><strong>On location</strong></p>
-              <p>
-                Maison Coiffure also comes to you in {site.onLocationArea}: at homes for a
-                {' '}<a href="/workshops/salon-party">salon party</a> or a <a href="/workshops">workshop</a> with 4 to 6 guests.
-              </p>
-            </div>
           </section>
         </div>
       </div>
     </div>
   </Base>
 )}
+
+<style>
+  .contact-icons { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .contact-icons a { width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 50%; color: var(--primary); transition: background 160ms, color 160ms; }
+  .contact-icons a:hover { color: var(--on-primary); background: var(--primary); }
+  .contact-icons a:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+</style>
