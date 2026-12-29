@@ -128,8 +128,10 @@ function collectSeed(): void {
   for (const img of seedImages) {
     const clientPhoto = img.source.startsWith('Before-After') || img.source.startsWith('Images/')
       || img.slug === 'cut-coach-chair' || img.slug.startsWith('gents-') || img.slug.startsWith('ladies-')
-      || img.slug === 'haircut-lob-new' || img.slug.startsWith('workshop-') || img.slug.startsWith('ba-') || img.source.startsWith('Website/NEW IMAGES/');
-    const focalY = img.slug === images.heroJetteHome.slug ? 20 : img.slug === images.heroJetteLandscape.slug ? 10 : img.slug === 'hero-wide' ? 45 : 50;
+      || img.slug === 'haircut-lob-new' || img.slug.startsWith('workshop-') || img.slug.startsWith('ba-')
+      || img.source.startsWith('Website/NEW IMAGES/') || img.slug.startsWith('hero-jette-dec29-');
+    const focalY = img.slug === images.heroJetteHome.slug || img.slug === images.heroJetteDec29Wide.slug
+      ? 20 : img.slug === images.heroJetteLandscape.slug ? 10 : img.slug === 'hero-wide' ? 45 : 50;
     insertMedia.run(
       img.slug, 'static', `/images/${img.slug}`, img.ext ?? 'webp', JSON.stringify(img.widths),
       img.w, img.h, img.alt, '', '',
@@ -472,7 +474,7 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
     },
     hero: {
       visible: true,
-      mediaDesktop: images.heroJetteHome.slug, mediaMobile: images.heroJetteHome.slug,
+      mediaDesktop: images.heroJetteDec29Wide.slug, mediaMobile: images.heroJetteDec29Portrait.slug,
       line: heroCaption,
     },
     intro: {

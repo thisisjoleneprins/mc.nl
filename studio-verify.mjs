@@ -66,7 +66,8 @@ const text = async (r) => await r.text();
   ok('hairstylist card keeps the portrait and new name', card('/about/me').includes('/images/stylist-portrait-light-') && card('/about/me').includes('About the hairstylist'));
   ok('Cut & Coach card uses the salon photo', card('/cut-coach').includes('/images/cut-coach-salon-'));
   ok('Workshops card uses Jette’s portrait', card('/workshops').includes('/images/philosophy-look-'));
-  ok('new landscape Jette hero', home.includes('/images/hero-jette-home-'));
+  ok('updated Jette hero has landscape and portrait images',
+    home.includes('/images/hero-jette-dec29-wide-') && home.includes('/images/hero-jette-dec29-portrait-'));
   ok('new salon party photograph and groups-only copy', home.includes('/images/salon-party-workshops-') && home.includes('for groups of 4 or more, in Amsterdam or within 5 km of the city.'));
   ok('discreet footer email link', home.includes('href="mailto:hello@maisoncoiffure.nl">Say hello</a>'));
   ok('About menu uses new label at the same URL', /href="\/about\/me"[^>]*>\s*About the hairstylist\s*<\/a>/.test(home));

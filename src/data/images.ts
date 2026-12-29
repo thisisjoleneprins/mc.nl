@@ -263,6 +263,18 @@ export const images = {
   },
   // Jolene’s 24 December feedback: original photos, separate media IDs.
   heroJetteHome: {"slug": "hero-jette-home", "alt": "Jette with long brown layered hair looking back over her shoulder.", "w": 4026, "h": 3028, "widths": [480, 800, 1200, 1800, 2400, 3200, 4026], "ext": "jpg", "source": "Website/NEW IMAGES/Jette_HOME.jpg"},
+  heroJetteDec29Wide: {
+    slug: 'hero-jette-dec29-wide',
+    alt: 'Jette with long brown layered hair looking back over her shoulder.',
+    w: 3552, h: 2400, widths: [800, 1200, 1800, 2400, 3200],
+    source: 'Website/Website pages/01. Home/New images/90724986861.jpg',
+  },
+  heroJetteDec29Portrait: {
+    slug: 'hero-jette-dec29-portrait',
+    alt: 'Jette with long brown layered hair looking back over her shoulder.',
+    w: 3552, h: 4720, widths: [480, 800, 1200, 1600],
+    source: 'Website/Website pages/01. Home/New images/90724986861.jpg',
+  },
   stylistNew: {"slug": "stylist-portrait-dec24", "alt": "Jolene, hairstylist and coach at Maison Coiffure.", "w": 1763, "h": 2645, "widths": [480, 800, 1200], "source": "Website/NEW IMAGES/The Hairstylist1.jpeg"},
   salonPartyNew: {"slug": "salon-party-workshops", "alt": "A Maison Coiffure workshop.", "w": 2316, "h": 3088, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/Workshops.jpeg"},
   galleryRecentNew: {"slug": "gallery-recent-dec24", "alt": "A recent Maison Coiffure hairstyle.", "w": 3024, "h": 4032, "widths": [480, 800, 1200, 1800], "source": "Website/NEW IMAGES/More Recent Work.jpeg"},

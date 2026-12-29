@@ -32,7 +32,8 @@ const PHOTO_MENU_UPDATE = '2026-12-22-photo-menu';
 const SLOGAN_UPDATE = '2026-12-22-slogan';
 const HERO_SLOGAN_UPDATE = '2026-12-23-hero-slogan';
 const KEYNOTE_DEC24_UPDATE = '2026-12-24-keynote';
-const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE, LANDSCAPE_HERO_UPDATE, BOOKING_UPDATE, PHOTO_MENU_UPDATE, SLOGAN_UPDATE, HERO_SLOGAN_UPDATE, KEYNOTE_DEC24_UPDATE] as const;
+const JETTE_HERO_UPDATE = '2026-12-29-jette-hero';
+const UPDATES = ['2026-12-11-briefing', HOMEPAGE_UPDATE, CUT_COACH_PHOTO_UPDATE, LANDSCAPE_HERO_UPDATE, BOOKING_UPDATE, PHOTO_MENU_UPDATE, SLOGAN_UPDATE, HERO_SLOGAN_UPDATE, KEYNOTE_DEC24_UPDATE, JETTE_HERO_UPDATE] as const;
 const EDITOR = 'content update 11 Dec 2026';
 
 /** Records replaced wholesale by the seed version. */
@@ -561,6 +562,25 @@ export async function applyContentUpdates(): Promise<boolean> {
     if (!done.has(`update:${KEYNOTE_DEC24_UPDATE}`)) {
       await applyKeynoteDec24(client);
       await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${KEYNOTE_DEC24_UPDATE}`, `applied ${now()}`]);
+      changed = true;
+    }
+    if (!done.has(`update:${JETTE_HERO_UPDATE}`)) {
+      const { media } = seedSnapshot();
+      const desktop = images.heroJetteDec29Wide.slug;
+      const mobile = images.heroJetteDec29Portrait.slug;
+      await registerMedia(client, media, [desktop, mobile]);
+      await updateRecord(client, 'page:home', (json) => {
+        const home = JSON.parse(json);
+        const { hero } = home;
+        if (!hero) return json;
+        const replaceDesktop = hero.mediaDesktop === images.heroJetteHome.slug;
+        const replaceMobile = hero.mediaMobile === images.heroJetteHome.slug;
+        if (!replaceDesktop && !replaceMobile) return json;
+        if (replaceDesktop) hero.mediaDesktop = desktop;
+        if (replaceMobile) hero.mediaMobile = mobile;
+        return JSON.stringify(home);
+      }, 'homepage hero update 29 Dec 2026');
+      await client.query('INSERT INTO config(key, value) VALUES($1, $2)', [`update:${JETTE_HERO_UPDATE}`, `applied ${now()}`]);
       changed = true;
     }
     if (changed) {
